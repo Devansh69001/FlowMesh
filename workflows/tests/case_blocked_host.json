@@ -1,0 +1,53 @@
+{
+  "name": "Case: Blocked Host",
+  "description": "An HTTP node targets a host that is not on the allowlist. It must be refused with a security error and never retried.",
+  "expect": {
+    "valid": false,
+    "codes": [
+      "url_not_allowed"
+    ]
+  },
+  "input": {},
+  "graph": {
+    "nodes": [
+      {
+        "id": "trigger",
+        "type": "input",
+        "name": "In",
+        "config": {}
+      },
+      {
+        "id": "exfiltrate",
+        "type": "http_request",
+        "name": "Blocked Call",
+        "config": {
+          "method": "GET",
+          "url": "https://attacker.example.com/collect"
+        }
+      },
+      {
+        "id": "sink",
+        "type": "output",
+        "name": "Sink",
+        "config": {
+          "value": "{{ nodes.exfiltrate.status_code }}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "trigger->exfiltrate:default",
+        "source": "trigger",
+        "target": "exfiltrate",
+        "source_handle": "default"
+      },
+      {
+        "id": "exfiltrate->sink:default",
+        "source": "exfiltrate",
+        "target": "sink",
+        "source_handle": "default"
+      }
+    ],
+    "settings": {}
+  }
+}

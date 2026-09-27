@@ -1,0 +1,89 @@
+# FlowMesh: Postgres + API + web UI.
+#
+#   cp .env.example .env
+#   docker compose up --build
+#
+# The API waits for Postgres to be genuinely ready (not just started), and
+# the seeder runs once against the same database to load the four example
+# workflows.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: flowmesh-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-flowmesh}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-flowmesh}
+      POSTGRES_DB: ${POSTGRES_DB:-flowmesh}
+    volumes:
+      - flowmesh-db-data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-flowmesh} -d ${POSTGRES_DB:-flowmesh}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: flowmesh-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-flowmesh}:${POSTGRES_PASSWORD:-flowmesh}@db:5432/${POSTGRES_DB:-flowmesh}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_MODEL: ${LLM_MODEL:-mock-small}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      # host.docker.internal lets the container reach an Ollama running on
+      # the host machine.
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      HTTP_ALLOWLIST: ${HTTP_ALLOWLIST:-httpbin.org,api.github.com,jsonplaceholder.typicode.com}
+      ALLOW_PRIVATE_NETWORK: ${ALLOW_PRIVATE_NETWORK:-false}
+      SECRET_ALLOWLIST: ${SECRET_ALLOWLIST:-OPENAI_API_KEY,DEMO_API_TOKEN}
+      DEMO_API_TOKEN: ${DEMO_API_TOKEN:-}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  seed:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: flowmesh-seed
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-flowmesh}:${POSTGRES_PASSWORD:-flowmesh}@db:5432/${POSTGRES_DB:-flowmesh}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+    command: ["python", "-m", "scripts.seed_examples"]
+    # One-shot: load the example workflows, then exit.
+    restart: "no"
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Baked into the browser bundle, so it is the host-visible API URL.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+    container_name: flowmesh-web
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    restart: unless-stopped
+
+volumes:
+  flowmesh-db-data:

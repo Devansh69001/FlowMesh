@@ -1,0 +1,71 @@
+{
+  "name": "Case: Retry Then Succeed",
+  "description": "A node fails twice with a retryable network error, then succeeds. The run must end COMPLETED with exactly 3 recorded attempts.",
+  "expect": {
+    "status": "COMPLETED",
+    "node_attempts": {
+      "flaky": 3
+    }
+  },
+  "input": {},
+  "graph": {
+    "nodes": [
+      {
+        "id": "trigger",
+        "type": "input",
+        "name": "In",
+        "config": {}
+      },
+      {
+        "id": "flaky",
+        "type": "llm",
+        "name": "Flaky Node",
+        "config": {
+          "prompt": "anything",
+          "simulate": {
+            "fail_times": 2,
+            "error": "network",
+            "key": "case_retry"
+          }
+        },
+        "retry": {
+          "max_attempts": 3,
+          "backoff_seconds": 0.05,
+          "backoff_multiplier": 2.0,
+          "retry_on": [
+            "network",
+            "timeout",
+            "provider",
+            "internal"
+          ]
+        }
+      },
+      {
+        "id": "done",
+        "type": "output",
+        "name": "Done",
+        "config": {
+          "label": "recovered",
+          "value": "{{ nodes.flaky.text }}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "trigger->flaky:default",
+        "source": "trigger",
+        "target": "flaky",
+        "source_handle": "default"
+      },
+      {
+        "id": "flaky->done:default",
+        "source": "flaky",
+        "target": "done",
+        "source_handle": "default"
+      }
+    ],
+    "settings": {
+      "execution_timeout_seconds": 30
+    }
+  }
+}

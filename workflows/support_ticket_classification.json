@@ -1,0 +1,248 @@
+{
+  "name": "Support Ticket Classification",
+  "description": "Classifies an inbound support ticket, scores urgency and routes it down an escalation or standard-queue branch. Demonstrates: Input -> LLM -> Logic -> Condition -> branch -> Output, including a parallel join back to a single audit output.",
+  "graph": {
+    "nodes": [
+      {
+        "id": "ticket",
+        "type": "input",
+        "name": "Ticket",
+        "position": {
+          "x": 40,
+          "y": 300
+        },
+        "config": {
+          "fields": [
+            {
+              "name": "ticket_id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "subject",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "body",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "plan",
+              "type": "string",
+              "required": false,
+              "default": "free"
+            }
+          ],
+          "sample_input": {
+            "ticket_id": "T-58120",
+            "subject": "Charged twice for the March invoice",
+            "body": "We were billed twice for invoice INV-2291 on 2 March and the duplicate has not been refunded. Our finance team needs this resolved before month end.",
+            "plan": "enterprise"
+          }
+        }
+      },
+      {
+        "id": "classify",
+        "type": "llm",
+        "name": "Classify",
+        "position": {
+          "x": 340,
+          "y": 300
+        },
+        "timeout_seconds": 45,
+        "retry": {
+          "max_attempts": 3,
+          "backoff_seconds": 0.5,
+          "backoff_multiplier": 2.0,
+          "retry_on": [
+            "provider",
+            "network",
+            "timeout"
+          ]
+        },
+        "config": {
+          "system_prompt": "You are a support triage classifier. Reply with one JSON object only.",
+          "prompt": "Ticket {{ input.ticket_id }} (plan: {{ input.plan }})\nSubject: {{ input.subject }}\n\n{{ input.body }}\n\nReturn JSON with keys: category (one of billing, technical, account, other), sentiment (one of negative, neutral, positive), severity (one of low, medium, high, urgent), confidence (number 0-1), summary (string).",
+          "response_format": "json",
+          "json_keys": [
+            "category",
+            "sentiment",
+            "severity",
+            "confidence",
+            "summary"
+          ],
+          "temperature": 0.0,
+          "max_tokens": 400,
+          "mock_response": {
+            "category": "billing",
+            "sentiment": "negative",
+            "severity": "high",
+            "confidence": 0.91,
+            "summary": "Duplicate charge on invoice INV-2291 awaiting refund before month end."
+          }
+        }
+      },
+      {
+        "id": "priority_score",
+        "type": "logic",
+        "name": "Priority Score",
+        "position": {
+          "x": 640,
+          "y": 300
+        },
+        "config": {
+          "expressions": {
+            "severity_weight": "get({'low': 10, 'medium': 35, 'high': 70, 'urgent': 95}, lower(nodes['classify']['output']['severity']), 10)",
+            "plan_weight": "get({'enterprise': 25, 'business': 15, 'pro': 8, 'free': 0}, lower(input['plan']), 0)",
+            "sentiment_weight": "15 if lower(nodes['classify']['output']['sentiment']) == 'negative' else 0",
+            "score": "min(100, severity_weight + plan_weight + sentiment_weight)",
+            "confident": "nodes['classify']['output']['confidence'] >= 0.6"
+          }
+        }
+      },
+      {
+        "id": "route",
+        "type": "condition",
+        "name": "Escalate?",
+        "position": {
+          "x": 940,
+          "y": 300
+        },
+        "config": {
+          "mode": "rules",
+          "match": "all",
+          "rules": [
+            {
+              "left": "{{ nodes.priority_score.score }}",
+              "operator": "gte",
+              "right": 70
+            },
+            {
+              "left": "{{ nodes.priority_score.confident }}",
+              "operator": "eq",
+              "right": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "escalation",
+        "type": "json_transform",
+        "name": "Escalation Packet",
+        "position": {
+          "x": 1240,
+          "y": 170
+        },
+        "config": {
+          "mapping": {
+            "queue": "tier2-escalation",
+            "sla_minutes": 60,
+            "ticket_id": "{{ input.ticket_id }}",
+            "category": "{{ nodes.classify.category }}",
+            "severity": "{{ nodes.classify.severity }}",
+            "score": "{{ nodes.priority_score.score }}",
+            "summary": "{{ nodes.classify.summary }}",
+            "page_oncall": "{{= nodes['priority_score']['output']['score'] >= 90 }}"
+          }
+        }
+      },
+      {
+        "id": "standard",
+        "type": "json_transform",
+        "name": "Standard Queue",
+        "position": {
+          "x": 1240,
+          "y": 430
+        },
+        "config": {
+          "mapping": {
+            "queue": "{{= 'billing-queue' if lower(nodes['classify']['output']['category']) == 'billing' else 'general-queue' }}",
+            "sla_minutes": 1440,
+            "ticket_id": "{{ input.ticket_id }}",
+            "category": "{{ nodes.classify.category }}",
+            "severity": "{{ nodes.classify.severity }}",
+            "score": "{{ nodes.priority_score.score }}",
+            "summary": "{{ nodes.classify.summary }}",
+            "page_oncall": false
+          }
+        }
+      },
+      {
+        "id": "routed",
+        "type": "output",
+        "name": "Routing Decision",
+        "position": {
+          "x": 1560,
+          "y": 300
+        },
+        "config": {
+          "label": "routing_decision",
+          "mapping": {
+            "ticket_id": "{{ input.ticket_id }}",
+            "classification": {
+              "category": "{{ nodes.classify.category }}",
+              "sentiment": "{{ nodes.classify.sentiment }}",
+              "severity": "{{ nodes.classify.severity }}",
+              "confidence": "{{ nodes.classify.confidence }}"
+            },
+            "priority_score": "{{ nodes.priority_score.score }}",
+            "escalated": "{{ nodes.route.result }}",
+            "packet": "{{= get(get(nodes, 'escalation', get(nodes, 'standard', {})), 'output', {}) }}"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "ticket",
+        "target": "classify"
+      },
+      {
+        "id": "e2",
+        "source": "classify",
+        "target": "priority_score"
+      },
+      {
+        "id": "e3",
+        "source": "priority_score",
+        "target": "route"
+      },
+      {
+        "id": "e4",
+        "source": "route",
+        "target": "escalation",
+        "source_handle": "true",
+        "label": "escalate"
+      },
+      {
+        "id": "e5",
+        "source": "route",
+        "target": "standard",
+        "source_handle": "false",
+        "label": "standard"
+      },
+      {
+        "id": "e6",
+        "source": "escalation",
+        "target": "routed"
+      },
+      {
+        "id": "e7",
+        "source": "standard",
+        "target": "routed"
+      }
+    ],
+    "settings": {
+      "max_parallelism": 4,
+      "execution_timeout_seconds": 120,
+      "fail_fast": true,
+      "tags": [
+        "support",
+        "example"
+      ]
+    }
+  }
+}

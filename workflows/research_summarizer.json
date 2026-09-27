@@ -1,0 +1,158 @@
+{
+  "name": "Research Summarizer",
+  "description": "Fetches source documents from a research API, condenses them into a single corpus, summarises with an LLM and returns a structured brief. Demonstrates: Input -> HTTP -> Transform -> LLM -> Output.",
+  "graph": {
+    "nodes": [
+      {
+        "id": "trigger",
+        "type": "input",
+        "name": "Research Request",
+        "position": {
+          "x": 40,
+          "y": 220
+        },
+        "config": {
+          "fields": [
+            {
+              "name": "topic",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "max_sources",
+              "type": "integer",
+              "required": false,
+              "default": 3
+            }
+          ],
+          "sample_input": {
+            "topic": "distributed workflow orchestration",
+            "max_sources": 3
+          }
+        }
+      },
+      {
+        "id": "fetch_sources",
+        "type": "http_request",
+        "name": "Fetch Sources",
+        "position": {
+          "x": 320,
+          "y": 220
+        },
+        "timeout_seconds": 20,
+        "retry": {
+          "max_attempts": 3,
+          "backoff_seconds": 0.5,
+          "backoff_multiplier": 2.0,
+          "retry_on": [
+            "network",
+            "timeout",
+            "provider"
+          ]
+        },
+        "config": {
+          "method": "GET",
+          "url": "https://jsonplaceholder.typicode.com/posts",
+          "query": {
+            "_limit": "{{ input.max_sources }}"
+          },
+          "parse_json": true,
+          "timeout_seconds": 15
+        }
+      },
+      {
+        "id": "build_corpus",
+        "type": "logic",
+        "name": "Build Corpus",
+        "position": {
+          "x": 600,
+          "y": 220
+        },
+        "config": {
+          "expressions": {
+            "source_count": "len(nodes['fetch_sources']['output']['json'])",
+            "titles": "join(' | ', pluck(nodes['fetch_sources']['output']['json'], 'title'))",
+            "corpus": "join('\\n\\n', pluck(nodes['fetch_sources']['output']['json'], 'body'))"
+          }
+        }
+      },
+      {
+        "id": "summarise",
+        "type": "llm",
+        "name": "Summarise",
+        "position": {
+          "x": 880,
+          "y": 220
+        },
+        "timeout_seconds": 60,
+        "retry": {
+          "max_attempts": 2,
+          "backoff_seconds": 1.0
+        },
+        "config": {
+          "system_prompt": "You are a research analyst. Answer only with a JSON object.",
+          "prompt": "Topic: {{ input.topic }}\n\nSource titles: {{ nodes.build_corpus.titles }}\n\nSource text:\n{{ nodes.build_corpus.corpus }}\n\nReturn a JSON object with keys: summary (string), keywords (array of strings), confidence (number 0-1).",
+          "response_format": "json",
+          "json_keys": [
+            "summary",
+            "keywords",
+            "confidence"
+          ],
+          "temperature": 0.2,
+          "max_tokens": 600
+        }
+      },
+      {
+        "id": "brief",
+        "type": "output",
+        "name": "Research Brief",
+        "position": {
+          "x": 1160,
+          "y": 220
+        },
+        "config": {
+          "label": "research_brief",
+          "mapping": {
+            "topic": "{{ input.topic }}",
+            "summary": "{{ nodes.summarise.summary }}",
+            "keywords": "{{ nodes.summarise.keywords }}",
+            "confidence": "{{ nodes.summarise.confidence }}",
+            "sources_used": "{{ nodes.build_corpus.source_count }}",
+            "model": "{{ nodes.summarise.model }}"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "trigger",
+        "target": "fetch_sources"
+      },
+      {
+        "id": "e2",
+        "source": "fetch_sources",
+        "target": "build_corpus"
+      },
+      {
+        "id": "e3",
+        "source": "build_corpus",
+        "target": "summarise"
+      },
+      {
+        "id": "e4",
+        "source": "summarise",
+        "target": "brief"
+      }
+    ],
+    "settings": {
+      "max_parallelism": 4,
+      "execution_timeout_seconds": 180,
+      "fail_fast": true,
+      "tags": [
+        "research",
+        "example"
+      ]
+    }
+  }
+}

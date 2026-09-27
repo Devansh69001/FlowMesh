@@ -1,0 +1,88 @@
+{
+  "name": "Case: Branch Skip",
+  "description": "A condition takes the false branch. The true branch must be SKIPPED (not failed) and must not appear in the result.",
+  "expect": {
+    "status": "COMPLETED",
+    "node_status": {
+      "high_path": "SKIPPED",
+      "low_path": "COMPLETED"
+    }
+  },
+  "input": {
+    "score": 12
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "trigger",
+        "type": "input",
+        "name": "In",
+        "config": {
+          "fields": [
+            {
+              "name": "score",
+              "type": "number",
+              "required": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "gate",
+        "type": "condition",
+        "name": "Score > 50?",
+        "config": {
+          "mode": "rules",
+          "rules": [
+            {
+              "left": "{{ input.score }}",
+              "operator": "gt",
+              "right": 50
+            }
+          ]
+        }
+      },
+      {
+        "id": "high_path",
+        "type": "output",
+        "name": "High",
+        "config": {
+          "label": "high",
+          "value": "high"
+        }
+      },
+      {
+        "id": "low_path",
+        "type": "output",
+        "name": "Low",
+        "config": {
+          "label": "low",
+          "value": "low"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "trigger->gate:default",
+        "source": "trigger",
+        "target": "gate",
+        "source_handle": "default"
+      },
+      {
+        "id": "gate->high_path:true",
+        "source": "gate",
+        "target": "high_path",
+        "source_handle": "true"
+      },
+      {
+        "id": "gate->low_path:false",
+        "source": "gate",
+        "target": "low_path",
+        "source_handle": "false"
+      }
+    ],
+    "settings": {
+      "execution_timeout_seconds": 30
+    }
+  }
+}

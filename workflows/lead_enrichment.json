@@ -1,0 +1,135 @@
+{
+  "name": "Lead Enrichment",
+  "description": "Enriches an inbound lead from a public profile API, scores it with an LLM and emits a structured CRM record. Demonstrates: Input -> HTTP -> Logic -> LLM -> Transform -> Output, with continue_on_error so a lookup miss degrades instead of failing the run.",
+  "graph": {
+    "nodes": [
+      {
+        "id": "lead",
+        "type": "input",
+        "name": "Inbound Lead",
+        "position": { "x": 40, "y": 240 },
+        "config": {
+          "fields": [
+            { "name": "email", "type": "string", "required": true },
+            { "name": "handle", "type": "string", "required": true },
+            { "name": "company", "type": "string", "required": false, "default": "" },
+            { "name": "message", "type": "string", "required": false, "default": "" }
+          ],
+          "sample_input": {
+            "email": "octocat@github.example",
+            "handle": "octocat",
+            "company": "GitHub",
+            "message": "We are evaluating orchestration tooling for a team of 40 engineers and need SSO."
+          }
+        }
+      },
+      {
+        "id": "profile_lookup",
+        "type": "http_request",
+        "name": "Profile Lookup",
+        "position": { "x": 340, "y": 240 },
+        "timeout_seconds": 20,
+        "continue_on_error": true,
+        "retry": {
+          "max_attempts": 3,
+          "backoff_seconds": 0.5,
+          "backoff_multiplier": 2.0,
+          "retry_on": ["network", "timeout"]
+        },
+        "config": {
+          "method": "GET",
+          "url": "https://api.github.com/users/{{ input.handle }}",
+          "headers": { "Accept": "application/vnd.github+json" },
+          "parse_json": true,
+          "timeout_seconds": 15
+        }
+      },
+      {
+        "id": "firmographics",
+        "type": "logic",
+        "name": "Firmographics",
+        "position": { "x": 640, "y": 240 },
+        "config": {
+          "expressions": {
+            "profile_found": "not is_empty(nodes['profile_lookup']['output'])",
+            "public_repos": "get(get(nodes['profile_lookup']['output'], 'json', {}), 'public_repos', 0)",
+            "followers": "get(get(nodes['profile_lookup']['output'], 'json', {}), 'followers', 0)",
+            "display_name": "default(get(get(nodes['profile_lookup']['output'], 'json', {}), 'name', ''), input['handle'])",
+            "company_guess": "default(input['company'], default(get(get(nodes['profile_lookup']['output'], 'json', {}), 'company', ''), 'unknown'))",
+            "reach_score": "min(100, followers / 10 + public_repos)"
+          }
+        }
+      },
+      {
+        "id": "qualify",
+        "type": "llm",
+        "name": "Qualify Lead",
+        "position": { "x": 940, "y": 240 },
+        "timeout_seconds": 60,
+        "retry": { "max_attempts": 2, "backoff_seconds": 1.0 },
+        "config": {
+          "system_prompt": "You are a B2B sales qualification assistant. Reply with one JSON object only.",
+          "prompt": "Lead:\n- email: {{ input.email }}\n- handle: {{ input.handle }}\n- name: {{ nodes.firmographics.display_name }}\n- company: {{ nodes.firmographics.company_guess }}\n- public repos: {{ nodes.firmographics.public_repos }}\n- followers: {{ nodes.firmographics.followers }}\n- inbound message: {{ input.message }}\n\nReturn JSON with keys: segment (one of enterprise, mid_market, smb, individual), intent_summary (string), priority (one of low, medium, high, urgent), score (number 0-100), next_action (string).",
+          "response_format": "json",
+          "json_keys": ["segment", "intent_summary", "priority", "score", "next_action"],
+          "temperature": 0.1,
+          "max_tokens": 500,
+          "mock_response": {
+            "segment": "mid_market",
+            "intent_summary": "Evaluating orchestration tooling for a 40-engineer team; SSO is a hard requirement.",
+            "priority": "high",
+            "score": 78,
+            "next_action": "Route to an AE and send the SSO/security one-pager."
+          }
+        }
+      },
+      {
+        "id": "crm_record",
+        "type": "json_transform",
+        "name": "CRM Record",
+        "position": { "x": 1240, "y": 240 },
+        "config": {
+          "mapping": {
+            "email": "{{ input.email }}",
+            "name": "{{ nodes.firmographics.display_name }}",
+            "company": "{{ nodes.firmographics.company_guess }}",
+            "segment": "{{ nodes.qualify.segment }}",
+            "priority": "{{ nodes.qualify.priority }}",
+            "score": "{{ nodes.qualify.score }}",
+            "reach_score": "{{ nodes.firmographics.reach_score }}",
+            "intent_summary": "{{ nodes.qualify.intent_summary }}",
+            "next_action": "{{ nodes.qualify.next_action }}",
+            "enrichment_source": "{{= 'profile_api' if nodes['firmographics']['output']['profile_found'] else 'form_only' }}"
+          },
+          "schema": {
+            "email": { "type": "string", "required": true, "min_length": 5 },
+            "segment": { "type": "string", "required": true, "enum": ["enterprise", "mid_market", "smb", "individual"] },
+            "priority": { "type": "string", "required": true, "enum": ["low", "medium", "high", "urgent"] },
+            "score": { "type": "number", "required": true, "min": 0, "max": 100 }
+          },
+          "on_invalid": "fail"
+        }
+      },
+      {
+        "id": "enriched",
+        "type": "output",
+        "name": "Enriched Lead",
+        "position": { "x": 1540, "y": 240 },
+        "config": { "label": "enriched_lead", "value": "{{ nodes.crm_record }}" }
+      }
+    ],
+    "edges": [
+      { "id": "e1", "source": "lead", "target": "profile_lookup" },
+      { "id": "e2", "source": "profile_lookup", "target": "firmographics" },
+      { "id": "e3", "source": "firmographics", "target": "qualify" },
+      { "id": "e4", "source": "qualify", "target": "crm_record" },
+      { "id": "e5", "source": "crm_record", "target": "enriched" }
+    ],
+    "settings": {
+      "max_parallelism": 4,
+      "execution_timeout_seconds": 180,
+      "fail_fast": true,
+      "tags": ["sales", "example"]
+    }
+  }
+}

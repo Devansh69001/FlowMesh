@@ -1,0 +1,59 @@
+{
+  "name": "Case: Timeout",
+  "description": "A node sleeps past its own timeout. The engine must abort it and categorise the failure as 'timeout'.",
+  "expect": {
+    "status": "FAILED",
+    "error_category": "timeout"
+  },
+  "input": {},
+  "graph": {
+    "nodes": [
+      {
+        "id": "trigger",
+        "type": "input",
+        "name": "In",
+        "config": {}
+      },
+      {
+        "id": "slow",
+        "type": "llm",
+        "name": "Slow Node",
+        "config": {
+          "prompt": "anything",
+          "simulate": {
+            "delay_seconds": 5
+          }
+        },
+        "timeout_seconds": 0.5,
+        "retry": {
+          "max_attempts": 1
+        }
+      },
+      {
+        "id": "never_runs",
+        "type": "output",
+        "name": "Never Runs",
+        "config": {
+          "value": "{{ nodes.slow.text }}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "trigger->slow:default",
+        "source": "trigger",
+        "target": "slow",
+        "source_handle": "default"
+      },
+      {
+        "id": "slow->never_runs:default",
+        "source": "slow",
+        "target": "never_runs",
+        "source_handle": "default"
+      }
+    ],
+    "settings": {
+      "execution_timeout_seconds": 30
+    }
+  }
+}

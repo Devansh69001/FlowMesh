@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  @apply bg-canvas text-ink antialiased;
+}
+
+/* The canvas grid: two layers of dots so panning reads as movement. */
+.canvas-grid {
+  background-color: #0b1020;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(90, 120, 190, 0.22) 1px, transparent 0),
+    radial-gradient(circle at 1px 1px, rgba(90, 120, 190, 0.09) 1px, transparent 0);
+  background-size: 120px 120px, 24px 24px;
+}
+
+.panel {
+  @apply rounded-xl border border-edge bg-surface;
+}
+
+.btn {
+  @apply inline-flex items-center gap-2 rounded-lg border border-edge bg-surfaceAlt px-3 py-1.5
+         text-sm font-medium text-ink transition
+         hover:border-accent/60 hover:bg-accent/10
+         disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-edge disabled:hover:bg-surfaceAlt;
+}
+
+.btn-primary {
+  @apply border-accent/60 bg-accent/20 text-ink hover:bg-accent/30;
+}
+
+.btn-danger {
+  @apply border-red-500/40 text-red-300 hover:border-red-400 hover:bg-red-500/10;
+}
+
+.input {
+  @apply w-full rounded-lg border border-edge bg-canvas px-3 py-2 text-sm text-ink
+         outline-none transition placeholder:text-muted/60 focus:border-accent;
+}
+
+.label {
+  @apply mb-1 block text-xs font-medium uppercase tracking-wide text-muted;
+}
+
+.chip {
+  @apply inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium;
+}
+
+.code {
+  @apply rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-muted;
+}
+
+/* Scrollbars that do not fight the dark theme */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a3757 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #2a3757;
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+.edge-active {
+  stroke-dasharray: 6 6;
+  animation: dash 0.6s linear infinite;
+}

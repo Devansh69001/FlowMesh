@@ -1,0 +1,735 @@
+{
+  "generated_at": "2026-09-27T07:09:45.537980+00:00",
+  "summary": {
+    "cases_total": 12,
+    "cases_passed": 12,
+    "cases_failed": 0,
+    "case_pass_rate": 1.0,
+    "workflows_executed": 9,
+    "workflow_completed": 7,
+    "workflow_failed": 2,
+    "workflow_cancelled": 0,
+    "workflow_success_rate": 0.7777777777777778,
+    "nodes_completed": 35,
+    "nodes_failed": 2,
+    "nodes_skipped": 3,
+    "nodes_cancelled": 2,
+    "node_success_rate": 0.9459459459459459,
+    "total_attempts": 40,
+    "nodes_with_retries": 2,
+    "retry_frequency": 0.08108108108108109,
+    "latency_ms": {
+      "min": 0,
+      "median": 56,
+      "p95": 1455,
+      "max": 1455
+    },
+    "failure_categories": {
+      "provider": 2,
+      "cancelled": 2,
+      "timeout": 2
+    }
+  },
+  "reliability": {
+    "cases": [
+      {
+        "slug": "case_blocked_host",
+        "name": "Case: Blocked Host",
+        "suite": "reliability",
+        "passed": true,
+        "expected": {
+          "valid": false,
+          "codes": [
+            "url_not_allowed"
+          ]
+        },
+        "observed": {
+          "valid": false,
+          "validation_codes": [
+            "url_not_allowed"
+          ],
+          "warning_codes": []
+        },
+        "duration_ms": 0,
+        "failure_reason": null
+      },
+      {
+        "slug": "case_branch_skip",
+        "name": "Case: Branch Skip",
+        "suite": "reliability",
+        "passed": true,
+        "expected": {
+          "status": "COMPLETED",
+          "node_status": {
+            "high_path": "SKIPPED",
+            "low_path": "COMPLETED"
+          }
+        },
+        "observed": {
+          "valid": true,
+          "validation_codes": [],
+          "warning_codes": [],
+          "status": "COMPLETED",
+          "error_category": null,
+          "failed_node_id": null,
+          "error": null,
+          "duration_ms": 0,
+          "node_attempts": {
+            "trigger": 1,
+            "gate": 1,
+            "high_path": 0,
+            "low_path": 1
+          },
+          "node_status": {
+            "trigger": "COMPLETED",
+            "gate": "COMPLETED",
+            "high_path": "SKIPPED",
+            "low_path": "COMPLETED"
+          },
+          "metrics": {
+            "nodes_total": 4,
+            "nodes_by_status": {
+              "COMPLETED": 3,
+              "SKIPPED": 1
+            },
+            "nodes_executed": 3,
+            "node_success_rate": 1.0,
+            "total_attempts": 3,
+            "retried_nodes": 0,
+            "retry_rate": 0.0,
+            "llm_calls": 0,
+            "token_usage": {
+              "prompt_tokens": 0,
+              "completion_tokens": 0,
+              "total_tokens": 0,
+              "reported": null
+            }
+          },
+          "output": {
+            "label": "low",
+            "payload": "low"
+          }
+        },
+        "duration_ms": 0,
+        "failure_reason": null
+      },
+      {
+        "slug": "case_cycle",
+        "name": "Case: Cycle",
+        "suite": "reliability",
+        "passed": true,
+        "expected": {
+          "valid": false,
+          "codes": [
+            "cycle_detected"
+          ]
+        },
+        "observed": {
+          "valid": false,
+          "validation_codes": [
+            "cycle_detected",
+            "reference_not_upstream"
+          ],
+          "warning_codes": []
+        },
+        "duration_ms": 0,
+        "failure_reason": null
+      },
+      {
+        "slug": "case_invalid_graph",
+        "name": "Case: Invalid Graph",
+        "suite": "reliability",
+        "passed": true,
+        "expected": {
+          "valid": false,
+          "codes": [
+            "dangling_edge_target",
+            "duplicate_node_id"
+          ]
+        },
+        "observed": {
+          "valid": false,
+          "validation_codes": [
+            "dangling_edge_target",
+            "duplicate_node_id",
+            "output_has_outgoing_edge"
+          ],
+          "warning_codes": [
+            "implicit_output",
+            "orphan_node"
+          ]
+        },
+        "duration_ms": 0,
+        "failure_reason": null
+      },
+      {
+        "slug": "case_node_failure",
+        "name": "Case: Node Failure",
+        "suite": "reliability",
+        "passed": true,
+        "expected": {
+          "status": "FAILED",
+          "failed_node_id": "always_fails"
+        },
+        "observed": {
+          "valid": true,
+          "validation_codes": [],
+          "warning_codes": [],
+          "status": "FAILED",
+          "error_category": "provider",
+          "failed_node_id": "always_fails",
+          "error": "node 'always_fails' failed: simulated provider failure (attempt 2 of 99 scripted failures)",
+          "duration_ms": 56,
+          "node_attempts": {
+            "trigger": 1,
+            "always_fails": 2,
+            "never_runs": 0
+          },
+          "node_status": {
+            "trigger": "COMPLETED",
+            "always_fails": "FAILED",
+            "never_runs": "CANCELLED"
+          },
+          "metrics": {
+            "nodes_total": 3,
+            "nodes_by_status": {
+              "COMPLETED": 1,
+              "FAILED": 1,
+              "CANCELLED": 1
+            },
+            "nodes_executed": 2,
+            "node_success_rate": 0.5,
+            "total_attempts": 3,
+            "retried_nodes": 1,
+            "retry_rate": 0.5,
+            "llm_calls": 0,
+            "token_usage": {
+              "prompt_tokens": 0,
+              "completion_tokens": 0,
+              "total_tokens": 0,
+              "reported": null
+            }
+          },
+          "output": null
+        },
+        "duration_ms": 56,
+        "failure_reason": null
+      },
+      {
+        "slug": "case_retry",
+        "name": "Case: Retry Then Succeed",
+        "suite": "reliability",
+        "passed": true,
+        "expected": {
+          "status": "COMPLETED",
+          "node_attempts": {
+            "flaky": 3
+          }
+        },
+        "observed": {
+          "valid": true,
+          "validation_codes": [],
+          "warning_codes": [],
+          "status": "COMPLETED",
+          "error_category": null,
+          "failed_node_id": null,
+          "error": null,
+          "duration_ms": 174,
+          "node_attempts": {
+            "trigger": 1,
+            "flaky": 3,
+            "done": 1
+          },
+          "node_status": {
+            "trigger": "COMPLETED",
+            "flaky": "COMPLETED",
+            "done": "COMPLETED"
+          },
+          "metrics": {
+            "nodes_total": 3,
+            "nodes_by_status": {
+              "COMPLETED": 3
+            },
+            "nodes_executed": 3,
+            "node_success_rate": 1.0,
+            "total_attempts": 5,
+            "retried_nodes": 1,
+            "retry_rate": 0.6666666666666666,
+            "llm_calls": 1,
+            "token_usage": {
+              "prompt_tokens": 2,
+              "completion_tokens": 26,
+              "total_tokens": 28,
+              "reported": false
+            }
+          },
+          "output": {
+            "label": "recovered",
+            "payload": "[mock:mock-small] Summary: anything\nKey topics: anything.\nSource length: 8 characters across 1 sentence(s)."
+          }
+        },
+        "duration_ms": 175,
+        "failure_reason": null
+      },
+      {
+        "slug": "case_success",
+        "name": "Case: Success",
+        "suite": "reliability",
+        "passed": true,
+        "expected": {
+          "status": "COMPLETED"
+        },
+        "observed": {
+          "valid": true,
+          "validation_codes": [],
+          "warning_codes": [],
+          "status": "COMPLETED",
+          "error_category": null,
+          "failed_node_id": null,
+          "error": null,
+          "duration_ms": 1,
+          "node_attempts": {
+            "trigger": 1,
+            "summarise": 1,
+            "shape": 1,
+            "done": 1
+          },
+          "node_status": {
+            "trigger": "COMPLETED",
+            "summarise": "COMPLETED",
+            "shape": "COMPLETED",
+            "done": "COMPLETED"
+          },
+          "metrics": {
+            "nodes_total": 4,
+            "nodes_by_status": {
+              "COMPLETED": 4
+            },
+            "nodes_executed": 4,
+            "node_success_rate": 1.0,
+            "total_attempts": 4,
+            "retried_nodes": 0,
+            "retry_rate": 0.0,
+            "llm_calls": 1,
+            "token_usage": {
+              "prompt_tokens": 18,
+              "completion_tokens": 39,
+              "total_tokens": 57,
+              "reported": false
+            }
+          },
+          "output": {
+            "label": "ok",
+            "payload": {
+              "summary": "Summarise: FlowMesh orchestrates language models, APIs and branching logic.",
+              "keyword_count": 5
+            }
+          }
+        },
+        "duration_ms": 1,
+        "failure_reason": null
+      },
+      {
+        "slug": "case_timeout",
+        "name": "Case: Timeout",
+        "suite": "reliability",
+        "passed": true,
+        "expected": {
+          "status": "FAILED",
+          "error_category": "timeout"
+        },
+        "observed": {
+          "valid": true,
+          "validation_codes": [],
+          "warning_codes": [],
+          "status": "FAILED",
+          "error_category": "timeout",
+          "failed_node_id": "slow",
+          "error": "node 'slow' failed: node 'slow' exceeded its 0.5s timeout",
+          "duration_ms": 508,
+          "node_attempts": {
+            "trigger": 1,
+            "slow": 1,
+            "never_runs": 0
+          },
+          "node_status": {
+            "trigger": "COMPLETED",
+            "slow": "FAILED",
+            "never_runs": "CANCELLED"
+          },
+          "metrics": {
+            "nodes_total": 3,
+            "nodes_by_status": {
+              "COMPLETED": 1,
+              "FAILED": 1,
+              "CANCELLED": 1
+            },
+            "nodes_executed": 2,
+            "node_success_rate": 0.5,
+            "total_attempts": 2,
+            "retried_nodes": 0,
+            "retry_rate": 0.0,
+            "llm_calls": 0,
+            "token_usage": {
+              "prompt_tokens": 0,
+              "completion_tokens": 0,
+              "total_tokens": 0,
+              "reported": null
+            }
+          },
+          "output": null
+        },
+        "duration_ms": 509,
+        "failure_reason": null
+      }
+    ],
+    "summary": {
+      "cases_total": 8,
+      "cases_passed": 8,
+      "cases_failed": 0,
+      "case_pass_rate": 1.0,
+      "workflows_executed": 5,
+      "workflow_completed": 3,
+      "workflow_failed": 2,
+      "workflow_cancelled": 0,
+      "workflow_success_rate": 0.6,
+      "nodes_completed": 12,
+      "nodes_failed": 2,
+      "nodes_skipped": 1,
+      "nodes_cancelled": 2,
+      "node_success_rate": 0.8571428571428571,
+      "total_attempts": 17,
+      "nodes_with_retries": 2,
+      "retry_frequency": 0.21428571428571427,
+      "latency_ms": {
+        "min": 0,
+        "median": 56,
+        "p95": 508,
+        "max": 508
+      },
+      "failure_categories": {
+        "provider": 2,
+        "cancelled": 2,
+        "timeout": 2
+      }
+    }
+  },
+  "examples": {
+    "cases": [
+      {
+        "slug": "document_extraction",
+        "name": "Document Extraction",
+        "suite": "examples",
+        "passed": true,
+        "expected": {
+          "status": "COMPLETED"
+        },
+        "observed": {
+          "valid": true,
+          "warning_codes": [],
+          "status": "COMPLETED",
+          "error": null,
+          "error_category": null,
+          "duration_ms": 1,
+          "node_status": {
+            "document": "COMPLETED",
+            "extract": "COMPLETED",
+            "normalise": "COMPLETED",
+            "validate": "COMPLETED",
+            "quality_gate": "COMPLETED",
+            "accepted": "COMPLETED",
+            "review_queue": "SKIPPED"
+          },
+          "node_attempts": {
+            "document": 1,
+            "extract": 1,
+            "normalise": 1,
+            "validate": 1,
+            "quality_gate": 1,
+            "accepted": 1,
+            "review_queue": 0
+          },
+          "metrics": {
+            "nodes_total": 7,
+            "nodes_by_status": {
+              "COMPLETED": 6,
+              "SKIPPED": 1
+            },
+            "nodes_executed": 6,
+            "node_success_rate": 1.0,
+            "total_attempts": 6,
+            "retried_nodes": 0,
+            "retry_rate": 0.0,
+            "llm_calls": 1,
+            "token_usage": {
+              "prompt_tokens": 131,
+              "completion_tokens": 51,
+              "total_tokens": 182,
+              "reported": false
+            }
+          },
+          "output": {
+            "label": "accepted",
+            "payload": {
+              "status": "accepted",
+              "document_id": "INV-2291",
+              "record": {
+                "number": "INV-2291",
+                "counterparty": "Northwind Traders",
+                "email": "ap@northwind.example.com",
+                "amount": 4578.0,
+                "currency": "USD",
+                "due_date": "2026-04-01"
+              },
+              "confidence": 0.93
+            }
+          }
+        },
+        "duration_ms": 1,
+        "failure_reason": null
+      },
+      {
+        "slug": "lead_enrichment",
+        "name": "Lead Enrichment",
+        "suite": "examples",
+        "passed": true,
+        "expected": {
+          "status": "COMPLETED"
+        },
+        "observed": {
+          "valid": true,
+          "warning_codes": [],
+          "status": "COMPLETED",
+          "error": null,
+          "error_category": null,
+          "duration_ms": 1455,
+          "node_status": {
+            "lead": "COMPLETED",
+            "profile_lookup": "COMPLETED",
+            "firmographics": "COMPLETED",
+            "qualify": "COMPLETED",
+            "crm_record": "COMPLETED",
+            "enriched": "COMPLETED"
+          },
+          "node_attempts": {
+            "lead": 1,
+            "profile_lookup": 1,
+            "firmographics": 1,
+            "qualify": 1,
+            "crm_record": 1,
+            "enriched": 1
+          },
+          "metrics": {
+            "nodes_total": 6,
+            "nodes_by_status": {
+              "COMPLETED": 6
+            },
+            "nodes_executed": 6,
+            "node_success_rate": 1.0,
+            "total_attempts": 6,
+            "retried_nodes": 0,
+            "retry_rate": 0.0,
+            "llm_calls": 1,
+            "token_usage": {
+              "prompt_tokens": 125,
+              "completion_tokens": 58,
+              "total_tokens": 183,
+              "reported": false
+            }
+          },
+          "output": {
+            "label": "enriched_lead",
+            "payload": {
+              "email": "octocat@github.example",
+              "name": "The Octocat",
+              "company": "GitHub",
+              "segment": "mid_market",
+              "priority": "high",
+              "score": 78,
+              "reach_score": 100,
+              "intent_summary": "Evaluating orchestration tooling for a 40-engineer team; SSO is a hard requirement.",
+              "next_action": "Route to an AE and send the SSO/security one-pager.",
+              "enrichment_source": "profile_api"
+            }
+          }
+        },
+        "duration_ms": 1456,
+        "failure_reason": null
+      },
+      {
+        "slug": "research_summarizer",
+        "name": "Research Summarizer",
+        "suite": "examples",
+        "passed": true,
+        "expected": {
+          "status": "COMPLETED"
+        },
+        "observed": {
+          "valid": true,
+          "warning_codes": [],
+          "status": "COMPLETED",
+          "error": null,
+          "error_category": null,
+          "duration_ms": 665,
+          "node_status": {
+            "trigger": "COMPLETED",
+            "fetch_sources": "COMPLETED",
+            "build_corpus": "COMPLETED",
+            "summarise": "COMPLETED",
+            "brief": "COMPLETED"
+          },
+          "node_attempts": {
+            "trigger": 1,
+            "fetch_sources": 1,
+            "build_corpus": 1,
+            "summarise": 1,
+            "brief": 1
+          },
+          "metrics": {
+            "nodes_total": 5,
+            "nodes_by_status": {
+              "COMPLETED": 5
+            },
+            "nodes_executed": 5,
+            "node_success_rate": 1.0,
+            "total_attempts": 5,
+            "retried_nodes": 0,
+            "retry_rate": 0.0,
+            "llm_calls": 1,
+            "token_usage": {
+              "prompt_tokens": 229,
+              "completion_tokens": 75,
+              "total_tokens": 304,
+              "reported": false
+            }
+          },
+          "output": {
+            "label": "research_brief",
+            "payload": {
+              "topic": "distributed workflow orchestration",
+              "summary": "Topic: distributed workflow orchestration\n\nSource titles: sunt aut facere repellat provident occaecati excepturi optio reprehenderit | qui est esse | ea molestias quasi exercitationem repellat qui ips",
+              "keywords": [
+                "aut",
+                "qui",
+                "est",
+                "molestiae",
+                "reprehenderit"
+              ],
+              "confidence": 0.6,
+              "sources_used": 3,
+              "model": "mock-small"
+            }
+          }
+        },
+        "duration_ms": 666,
+        "failure_reason": null
+      },
+      {
+        "slug": "support_ticket_classification",
+        "name": "Support Ticket Classification",
+        "suite": "examples",
+        "passed": true,
+        "expected": {
+          "status": "COMPLETED"
+        },
+        "observed": {
+          "valid": true,
+          "warning_codes": [],
+          "status": "COMPLETED",
+          "error": null,
+          "error_category": null,
+          "duration_ms": 1,
+          "node_status": {
+            "ticket": "COMPLETED",
+            "classify": "COMPLETED",
+            "priority_score": "COMPLETED",
+            "route": "COMPLETED",
+            "escalation": "COMPLETED",
+            "standard": "SKIPPED",
+            "routed": "COMPLETED"
+          },
+          "node_attempts": {
+            "ticket": 1,
+            "classify": 1,
+            "priority_score": 1,
+            "route": 1,
+            "escalation": 1,
+            "standard": 0,
+            "routed": 1
+          },
+          "metrics": {
+            "nodes_total": 7,
+            "nodes_by_status": {
+              "COMPLETED": 6,
+              "SKIPPED": 1
+            },
+            "nodes_executed": 6,
+            "node_success_rate": 1.0,
+            "total_attempts": 6,
+            "retried_nodes": 0,
+            "retry_rate": 0.0,
+            "llm_calls": 1,
+            "token_usage": {
+              "prompt_tokens": 127,
+              "completion_tokens": 43,
+              "total_tokens": 170,
+              "reported": false
+            }
+          },
+          "output": {
+            "label": "routing_decision",
+            "payload": {
+              "ticket_id": "T-58120",
+              "classification": {
+                "category": "billing",
+                "sentiment": "negative",
+                "severity": "high",
+                "confidence": 0.91
+              },
+              "priority_score": 100,
+              "escalated": true,
+              "packet": {
+                "queue": "tier2-escalation",
+                "sla_minutes": 60,
+                "ticket_id": "T-58120",
+                "category": "billing",
+                "severity": "high",
+                "score": 100,
+                "summary": "Duplicate charge on invoice INV-2291 awaiting refund before month end.",
+                "page_oncall": true
+              }
+            }
+          }
+        },
+        "duration_ms": 1,
+        "failure_reason": null
+      }
+    ],
+    "summary": {
+      "cases_total": 4,
+      "cases_passed": 4,
+      "cases_failed": 0,
+      "case_pass_rate": 1.0,
+      "workflows_executed": 4,
+      "workflow_completed": 4,
+      "workflow_failed": 0,
+      "workflow_cancelled": 0,
+      "workflow_success_rate": 1.0,
+      "nodes_completed": 23,
+      "nodes_failed": 0,
+      "nodes_skipped": 2,
+      "nodes_cancelled": 0,
+      "node_success_rate": 1.0,
+      "total_attempts": 23,
+      "nodes_with_retries": 0,
+      "retry_frequency": 0.0,
+      "latency_ms": {
+        "min": 1,
+        "median": 333,
+        "p95": 1455,
+        "max": 1455
+      },
+      "failure_categories": {}
+    }
+  }
+}

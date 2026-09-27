@@ -1,0 +1,84 @@
+{
+  "name": "Case: Success",
+  "description": "Happy path. Every node completes; the run must end COMPLETED with a shaped payload.",
+  "expect": {
+    "status": "COMPLETED"
+  },
+  "input": {
+    "text": "FlowMesh orchestrates language models, APIs and branching logic."
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "trigger",
+        "type": "input",
+        "name": "Text In",
+        "config": {
+          "fields": [
+            {
+              "name": "text",
+              "type": "string",
+              "required": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "summarise",
+        "type": "llm",
+        "name": "Summarise",
+        "config": {
+          "prompt": "Summarise: {{ input.text }}",
+          "response_format": "json",
+          "json_keys": [
+            "summary",
+            "keywords"
+          ]
+        }
+      },
+      {
+        "id": "shape",
+        "type": "json_transform",
+        "name": "Shape",
+        "config": {
+          "mapping": {
+            "summary": "{{ nodes.summarise.summary }}",
+            "keyword_count": "{{= len(nodes['summarise']['output']['keywords']) }}"
+          }
+        }
+      },
+      {
+        "id": "done",
+        "type": "output",
+        "name": "Done",
+        "config": {
+          "label": "ok",
+          "value": "{{ nodes.shape }}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "trigger->summarise:default",
+        "source": "trigger",
+        "target": "summarise",
+        "source_handle": "default"
+      },
+      {
+        "id": "summarise->shape:default",
+        "source": "summarise",
+        "target": "shape",
+        "source_handle": "default"
+      },
+      {
+        "id": "shape->done:default",
+        "source": "shape",
+        "target": "done",
+        "source_handle": "default"
+      }
+    ],
+    "settings": {
+      "execution_timeout_seconds": 60
+    }
+  }
+}

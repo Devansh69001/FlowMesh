@@ -1,0 +1,92 @@
+{
+  "name": "Case: Cycle",
+  "description": "a -> b -> c -> a. Cyclic execution is unsupported, so validation must reject it rather than hanging.",
+  "expect": {
+    "valid": false,
+    "codes": [
+      "cycle_detected"
+    ]
+  },
+  "input": {},
+  "graph": {
+    "nodes": [
+      {
+        "id": "trigger",
+        "type": "input",
+        "name": "In",
+        "config": {}
+      },
+      {
+        "id": "a",
+        "type": "json_transform",
+        "name": "A",
+        "config": {
+          "mapping": {
+            "v": 1
+          }
+        }
+      },
+      {
+        "id": "b",
+        "type": "json_transform",
+        "name": "B",
+        "config": {
+          "mapping": {
+            "v": 2
+          }
+        }
+      },
+      {
+        "id": "c",
+        "type": "json_transform",
+        "name": "C",
+        "config": {
+          "mapping": {
+            "v": 3
+          }
+        }
+      },
+      {
+        "id": "sink",
+        "type": "output",
+        "name": "Sink",
+        "config": {
+          "value": "{{ nodes.c.v }}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "trigger->a:default",
+        "source": "trigger",
+        "target": "a",
+        "source_handle": "default"
+      },
+      {
+        "id": "a->b:default",
+        "source": "a",
+        "target": "b",
+        "source_handle": "default"
+      },
+      {
+        "id": "b->c:default",
+        "source": "b",
+        "target": "c",
+        "source_handle": "default"
+      },
+      {
+        "id": "c->a:default",
+        "source": "c",
+        "target": "a",
+        "source_handle": "default"
+      },
+      {
+        "id": "c->sink:default",
+        "source": "c",
+        "target": "sink",
+        "source_handle": "default"
+      }
+    ],
+    "settings": {}
+  }
+}

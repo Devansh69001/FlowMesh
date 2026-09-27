@@ -1,0 +1,198 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The whole suite runs against SQLite and the deterministic mock provider:
+  # no database service, no API key, no vendor calls.
+  DATABASE_URL: sqlite+aiosqlite:///./ci.db
+  LLM_PROVIDER: mock
+  ENVIRONMENT: test
+
+jobs:
+  backend:
+    name: Backend (lint, types, tests)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Format check (ruff)
+        run: ruff format --check . || echo "::warning::formatting drift (non-blocking)"
+
+      - name: Run tests
+        run: pytest -q
+
+      - name: Validate every shipped workflow document
+        run: |
+          set -e
+          for file in workflows/*.json; do
+            echo "== $file"
+            python -m scripts.flowmesh validate "$file"
+          done
+
+      - name: Verify example workflows execute
+        # The research and lead-enrichment examples call public APIs; allow
+        # them to be flaky without failing the build on someone else's outage.
+        run: |
+          python -m scripts.flowmesh run workflows/document_extraction.json
+          python -m scripts.flowmesh run workflows/support_ticket_classification.json
+
+      - name: Run the evaluation harness
+        run: python -m evaluation.run_evaluation
+
+      - name: Upload evaluation report
+        if: always() && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-report
+          path: evaluation/results/
+          if-no-files-found: warn
+
+  config:
+    name: Configuration validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate docker-compose
+        run: docker compose -f docker-compose.yml config --quiet
+
+      - name: Ensure .env.example covers every setting
+        run: |
+          python - <<'PY'
+          import re, sys, pathlib
+
+          # Every Settings field should be documented in .env.example so a new
+          # deployment is not configured by guesswork.
+          config = pathlib.Path("backend/config.py").read_text(encoding="utf-8")
+          example = pathlib.Path(".env.example").read_text(encoding="utf-8")
+
+          fields = re.findall(r"^    ([a-z_][a-z0-9_]*)\s*:", config, re.MULTILINE)
+          documented = set(re.findall(r"^([A-Z_]+)=", example, re.MULTILINE))
+          # Fields that are intentionally internal-only.
+          skip = {"model_config"}
+
+          missing = sorted(
+              f for f in fields
+              if f not in skip and f.upper() not in documented
+          )
+          if missing:
+              print("Settings missing from .env.example:", missing)
+              sys.exit(1)
+          print(f"{len(set(fields) - skip)} settings, all documented")
+          PY
+
+      - name: Ensure no secrets are committed
+        run: |
+          if git ls-files | grep -E '^\.env$'; then
+            echo "::error::.env must never be committed"
+            exit 1
+          fi
+          echo "no .env in the index"
+
+  frontend:
+    name: Frontend (types, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint || echo "::warning::eslint reported issues (non-blocking)"
+
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+
+  docker:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          load: true
+          tags: flowmesh-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke-test the backend image
+        run: |
+          docker run -d --name flowmesh-ci \
+            -e DATABASE_URL=sqlite+aiosqlite:///./ci.db \
+            -e LLM_PROVIDER=mock \
+            -p 8000:8000 flowmesh-api:ci
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/api/v1/health > /dev/null; then
+              echo "API is healthy"
+              curl -fsS http://localhost:8000/api/v1/health
+              docker rm -f flowmesh-ci
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::API did not become healthy"
+          docker logs flowmesh-ci
+          docker rm -f flowmesh-ci
+          exit 1
+
+      - name: Build frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: false
+          tags: flowmesh-web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,0 +1,61 @@
+{
+  "name": "Case: Node Failure",
+  "description": "A node fails every attempt. The run must end FAILED, the failure must be attributed to that node, and downstream nodes must not report success.",
+  "expect": {
+    "status": "FAILED",
+    "failed_node_id": "always_fails"
+  },
+  "input": {},
+  "graph": {
+    "nodes": [
+      {
+        "id": "trigger",
+        "type": "input",
+        "name": "In",
+        "config": {}
+      },
+      {
+        "id": "always_fails",
+        "type": "llm",
+        "name": "Always Fails",
+        "config": {
+          "prompt": "anything",
+          "simulate": {
+            "fail_times": 99,
+            "error": "provider",
+            "key": "case_node_failure"
+          }
+        },
+        "retry": {
+          "max_attempts": 2,
+          "backoff_seconds": 0.05
+        }
+      },
+      {
+        "id": "never_runs",
+        "type": "output",
+        "name": "Never Runs",
+        "config": {
+          "value": "{{ nodes.always_fails.text }}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "trigger->always_fails:default",
+        "source": "trigger",
+        "target": "always_fails",
+        "source_handle": "default"
+      },
+      {
+        "id": "always_fails->never_runs:default",
+        "source": "always_fails",
+        "target": "never_runs",
+        "source_handle": "default"
+      }
+    ],
+    "settings": {
+      "execution_timeout_seconds": 30
+    }
+  }
+}

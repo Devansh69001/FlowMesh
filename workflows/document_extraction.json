@@ -1,0 +1,163 @@
+{
+  "name": "Document Extraction",
+  "description": "Extracts structured fields from raw document text, normalises them, validates against a schema and routes valid vs. rejected documents. Demonstrates: Input -> LLM extraction -> JSON transform -> Validation -> Condition -> Output.",
+  "graph": {
+    "nodes": [
+      {
+        "id": "document",
+        "type": "input",
+        "name": "Document",
+        "position": { "x": 40, "y": 260 },
+        "config": {
+          "fields": [
+            { "name": "document_id", "type": "string", "required": true },
+            { "name": "text", "type": "string", "required": true },
+            { "name": "source", "type": "string", "required": false, "default": "upload" }
+          ],
+          "sample_input": {
+            "document_id": "INV-2291",
+            "source": "email",
+            "text": "INVOICE INV-2291\nBill to: Northwind Traders\nContact: ap@northwind.example.com\nIssued: 2026-03-02\nDue: 2026-04-01\nSubtotal: 4200.00 USD\nTax: 378.00 USD\nTotal due: 4578.00 USD"
+          }
+        }
+      },
+      {
+        "id": "extract",
+        "type": "llm",
+        "name": "Extract Fields",
+        "position": { "x": 320, "y": 260 },
+        "timeout_seconds": 60,
+        "retry": {
+          "max_attempts": 3,
+          "backoff_seconds": 0.5,
+          "retry_on": ["provider", "network", "timeout"]
+        },
+        "config": {
+          "system_prompt": "You extract structured data from documents. Reply with a single JSON object and nothing else.",
+          "prompt": "Extract the fields from this document.\n\n---\n{{ input.text }}\n---\n\nReturn JSON with keys: document_number (string), counterparty_name (string), contact_email (string), total_amount (number), currency (string), due_date (string, YYYY-MM-DD), confidence (number between 0 and 1).",
+          "response_format": "json",
+          "json_keys": [
+            "document_number",
+            "counterparty_name",
+            "contact_email",
+            "total_amount",
+            "currency",
+            "due_date",
+            "confidence"
+          ],
+          "temperature": 0.0,
+          "max_tokens": 500,
+          "mock_response": {
+            "document_number": "INV-2291",
+            "counterparty_name": "Northwind Traders",
+            "contact_email": "ap@northwind.example.com",
+            "total_amount": 4578.0,
+            "currency": "usd",
+            "due_date": "2026-04-01",
+            "confidence": 0.93
+          }
+        }
+      },
+      {
+        "id": "normalise",
+        "type": "json_transform",
+        "name": "Normalise",
+        "position": { "x": 620, "y": 260 },
+        "config": {
+          "mapping": {
+            "document_id": "{{ input.document_id }}",
+            "document_number": "{{ nodes.extract.document_number }}",
+            "counterparty": "{{ nodes.extract.counterparty_name }}",
+            "contact_email": "{{= lower(strip(nodes['extract']['output']['contact_email'])) }}",
+            "total_amount": "{{= round(float(nodes['extract']['output']['total_amount']), 2) }}",
+            "currency": "{{= upper(nodes['extract']['output']['currency']) }}",
+            "due_date": "{{ nodes.extract.due_date }}",
+            "confidence": "{{ nodes.extract.confidence }}",
+            "source": "{{ input.source }}"
+          },
+          "defaults": { "currency": "USD", "source": "unknown" }
+        }
+      },
+      {
+        "id": "validate",
+        "type": "json_transform",
+        "name": "Validate",
+        "position": { "x": 920, "y": 260 },
+        "config": {
+          "on_invalid": "annotate",
+          "schema": {
+            "document_number": { "type": "string", "required": true, "min_length": 3 },
+            "counterparty": { "type": "string", "required": true, "min_length": 2 },
+            "contact_email": { "type": "string", "required": true, "min_length": 5 },
+            "total_amount": { "type": "number", "required": true, "min": 0 },
+            "currency": { "type": "string", "required": true, "enum": ["USD", "EUR", "GBP", "INR"] },
+            "due_date": { "type": "string", "required": true, "min_length": 10, "max_length": 10 },
+            "confidence": { "type": "number", "required": true, "min": 0, "max": 1 }
+          }
+        }
+      },
+      {
+        "id": "quality_gate",
+        "type": "condition",
+        "name": "Schema valid & confident?",
+        "position": { "x": 1220, "y": 260 },
+        "config": {
+          "mode": "expression",
+          "expression": "nodes['validate']['output']['_valid'] and nodes['validate']['output']['confidence'] >= 0.7"
+        }
+      },
+      {
+        "id": "accepted",
+        "type": "output",
+        "name": "Accepted",
+        "position": { "x": 1520, "y": 150 },
+        "config": {
+          "label": "accepted",
+          "mapping": {
+            "status": "accepted",
+            "document_id": "{{ nodes.validate.document_id }}",
+            "record": {
+              "number": "{{ nodes.validate.document_number }}",
+              "counterparty": "{{ nodes.validate.counterparty }}",
+              "email": "{{ nodes.validate.contact_email }}",
+              "amount": "{{ nodes.validate.total_amount }}",
+              "currency": "{{ nodes.validate.currency }}",
+              "due_date": "{{ nodes.validate.due_date }}"
+            },
+            "confidence": "{{ nodes.validate.confidence }}"
+          }
+        }
+      },
+      {
+        "id": "review_queue",
+        "type": "output",
+        "name": "Needs Review",
+        "position": { "x": 1520, "y": 390 },
+        "config": {
+          "label": "needs_review",
+          "mapping": {
+            "status": "needs_review",
+            "document_id": "{{ nodes.validate.document_id }}",
+            "errors": "{{ nodes.validate._errors }}",
+            "confidence": "{{ nodes.validate.confidence }}",
+            "partial_record": "{{ nodes.normalise }}"
+          }
+        }
+      }
+    ],
+    "edges": [
+      { "id": "e1", "source": "document", "target": "extract" },
+      { "id": "e2", "source": "extract", "target": "normalise" },
+      { "id": "e3", "source": "normalise", "target": "validate" },
+      { "id": "e4", "source": "validate", "target": "quality_gate" },
+      { "id": "e5", "source": "quality_gate", "target": "accepted", "source_handle": "true", "label": "valid" },
+      { "id": "e6", "source": "quality_gate", "target": "review_queue", "source_handle": "false", "label": "invalid" }
+    ],
+    "settings": {
+      "max_parallelism": 4,
+      "execution_timeout_seconds": 180,
+      "fail_fast": true,
+      "tags": ["extraction", "example"]
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "name": "Case: Invalid Graph",
+  "description": "Edge pointing at a node that does not exist, plus a duplicate node id. Must be rejected by validation before any node runs.",
+  "expect": {
+    "valid": false,
+    "codes": [
+      "dangling_edge_target",
+      "duplicate_node_id"
+    ]
+  },
+  "input": {},
+  "graph": {
+    "nodes": [
+      {
+        "id": "trigger",
+        "type": "input",
+        "name": "In",
+        "config": {}
+      },
+      {
+        "id": "trigger",
+        "type": "output",
+        "name": "Duplicate id",
+        "config": {}
+      },
+      {
+        "id": "sink",
+        "type": "output",
+        "name": "Sink",
+        "config": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "trigger->sink:default",
+        "source": "trigger",
+        "target": "sink",
+        "source_handle": "default"
+      },
+      {
+        "id": "sink->ghost_node:default",
+        "source": "sink",
+        "target": "ghost_node",
+        "source_handle": "default"
+      }
+    ],
+    "settings": {}
+  }
+}
