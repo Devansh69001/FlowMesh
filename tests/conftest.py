@@ -1,9 +1,16 @@
 """Shared test fixtures.
 
 The environment is configured *before* any backend module is imported so the
-settings singleton picks up a throwaway SQLite database and a mock LLM
-provider.  No test touches Postgres, a vendor API, or the developer's real
-``.env``.
+settings singleton picks up a throwaway database and the mock LLM provider.
+No test touches a vendor API or the developer's real ``.env``.
+
+By default the suite runs against a throwaway SQLite file, so `pytest` works
+with nothing installed. Set ``FLOWMESH_TEST_DATABASE_URL`` to run the exact
+same suite against PostgreSQL -- the models use ``JSONB`` there and plain
+``JSON`` on SQLite, so the Postgres run is what proves the variant actually
+works:
+
+    FLOWMESH_TEST_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:5432/flowmesh pytest -q
 """
 
 from __future__ import annotations
@@ -22,7 +29,12 @@ _TEST_DB_DIR = Path(tempfile.gettempdir()) / "flowmesh-tests"
 _TEST_DB_DIR.mkdir(parents=True, exist_ok=True)
 _TEST_DB_PATH = _TEST_DB_DIR / f"test-{uuid.uuid4().hex}.db"
 
-os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_TEST_DB_PATH.as_posix()}"
+_OVERRIDE_DB_URL = os.environ.get("FLOWMESH_TEST_DATABASE_URL", "").strip()
+USING_SQLITE = not _OVERRIDE_DB_URL.startswith("postgresql")
+
+os.environ["DATABASE_URL"] = (
+    _OVERRIDE_DB_URL or f"sqlite+aiosqlite:///{_TEST_DB_PATH.as_posix()}"
+)
 os.environ["LLM_PROVIDER"] = "mock"
 os.environ["LLM_MODEL"] = "mock-small"
 os.environ["ENVIRONMENT"] = "test"
@@ -57,9 +69,10 @@ async def _database():
     await init_db()
     yield
     await dispose_db()
-    # Windows can still hold the file handle briefly after dispose.
-    with contextlib.suppress(OSError):
-        _TEST_DB_PATH.unlink(missing_ok=True)
+    if USING_SQLITE:
+        # Windows can still hold the file handle briefly after dispose.
+        with contextlib.suppress(OSError):
+            _TEST_DB_PATH.unlink(missing_ok=True)
 
 
 @pytest.fixture

@@ -379,6 +379,49 @@ class TestLogicNode:
         )
         assert result.output == {"result": 2}
 
+    async def test_expression_order_does_not_depend_on_key_order(self):
+        """Evaluation order must come from the dependencies, not dict order.
+
+        PostgreSQL stores JSONB object keys sorted by length then bytes, so a
+        workflow saved with a sensible author order comes back reordered. Here
+        the dependents are deliberately listed *before* what they depend on.
+        """
+        result = await run_node(
+            "logic",
+            {
+                "expressions": {
+                    "total": "subtotal + tax",       # depends on both below
+                    "tax": "round(subtotal * 0.2, 2)",
+                    "subtotal": "input['price'] * input['qty']",
+                }
+            },
+            trigger={"price": 10, "qty": 3},
+        )
+        assert result.output == {"subtotal": 30, "tax": 6.0, "total": 36.0}
+
+    async def test_jsonb_key_ordering_is_survivable(self):
+        """The exact shape that failed on Postgres: JSONB sorts 'score' first."""
+        config = {
+            "expressions": {
+                "score": "severity_weight + plan_weight",
+                "plan_weight": "25",
+                "severity_weight": "70",
+            }
+        }
+        result = await run_node("logic", config, trigger={})
+        assert result.output["score"] == 95
+
+    async def test_circular_expressions_are_rejected(self):
+        from backend.engine.errors import NodeConfigurationError
+
+        with pytest.raises(NodeConfigurationError) as excinfo:
+            await run_node(
+                "logic",
+                {"expressions": {"a": "b + 1", "b": "a + 1"}},
+                trigger={},
+            )
+        assert "cycle" in str(excinfo.value)
+
     def test_missing_expressions_is_a_config_error(self):
         assert "missing_config" in validate_node("logic", {})
 

@@ -54,7 +54,11 @@ uvicorn backend.main:app --reload --port 8000
 cd frontend && npm install && npm run dev
 ```
 
-Open <http://localhost:3000>. Or with Docker:
+Open <http://localhost:3000>. On **Windows with Postgres**, start the API with
+`python -m backend` instead of plain `uvicorn` — see
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#running-against-postgres-on-windows).
+
+Or with Docker:
 
 ```bash
 cp .env.example .env && docker compose up --build

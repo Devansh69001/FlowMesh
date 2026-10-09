@@ -23,6 +23,28 @@ echo "NEXT_PUBLIC_API_URL=http://127.0.0.1:8010/api/v1" > frontend/.env.local
 `NEXT_PUBLIC_API_URL` is baked into the browser bundle at build time, so it
 must be the URL the *browser* will use — not an internal hostname.
 
+## Running against Postgres on Windows
+
+Use the project's own entrypoint:
+
+```bash
+python -m backend --port 8000          # add --reload for development
+```
+
+Since uvicorn 0.36 the server picks its event loop with an explicit
+`loop_factory`, and on Windows that is `ProactorEventLoop`. psycopg's async
+mode cannot run on Proactor, so plain `uvicorn backend.main:app` against
+Postgres fails at startup. An explicit `loop_factory` overrides any global
+policy, so this has to be fixed where the server is started -- which is what
+`python -m backend` does, and only on the platform that needs it.
+
+`uvicorn backend.main:app --reload` also works (reload mode already uses a
+selector loop), as does SQLite with any launcher. On Linux and macOS, and in
+the Docker images, none of this applies and plain `uvicorn` is fine.
+
+If you launch `uvicorn` directly in the broken combination, startup fails
+with an explicit message naming the fix rather than a driver-level error.
+
 ## Docker Compose
 
 ```bash

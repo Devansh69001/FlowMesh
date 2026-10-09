@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from backend import __version__
 from backend.api import routes_executions, routes_system, routes_workflows
 from backend.config import settings
-from backend.db import dispose_db, init_db
+from backend.db import assert_event_loop_supports_driver, dispose_db, init_db
 from backend.engine.errors import FlowMeshError, SecurityError, WorkflowValidationError
 
 logging.basicConfig(
@@ -24,6 +24,9 @@ logger = logging.getLogger("flowmesh")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Surface an incompatible event loop as an actionable message rather
+    # than a driver-level error 30 frames deep.
+    assert_event_loop_supports_driver()
     # create_all is fine for dev and the demo container; production uses
     # Alembic migrations (see docs/DEPLOYMENT.md).
     await init_db()

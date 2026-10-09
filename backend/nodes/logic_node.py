@@ -121,20 +121,25 @@ class LogicNode(NodeHandler):
         results: dict[str, Any] = {}
 
         if isinstance(expressions, dict):
+            compiled: dict[str, SafeExpression] = {}
             for name, source in expressions.items():
                 if not isinstance(source, str):
                     raise NodeConfigurationError(
                         f"expression '{name}' must be a string"
                     )
+                compiled[str(name)] = SafeExpression(source)
+
+            for name in _dependency_order(compiled):
                 try:
-                    value = SafeExpression(source).evaluate(variables)
+                    value = compiled[name].evaluate(variables)
                 except TransformError as exc:
                     raise TransformError(
                         f"expression '{name}' failed: {exc.message}"
                     ) from exc
-                results[str(name)] = value
-                # Later expressions can build on earlier ones.
-                variables[str(name)] = value
+                results[name] = value
+                # Expressions can build on each other; _dependency_order has
+                # already guaranteed the ones we depend on are evaluated.
+                variables[name] = value
 
         if isinstance(single, str) and single.strip():
             results["result"] = SafeExpression(single).evaluate(variables)
@@ -144,6 +149,50 @@ class LogicNode(NodeHandler):
 
         context.log(node.id, f"evaluated {len(results)} expression(s)")
         return NodeResult(output=results)
+
+
+def _dependency_order(compiled: dict[str, SafeExpression]) -> list[str]:
+    """Order expressions so each one runs after the siblings it reads.
+
+    Authors naturally write ``subtotal`` before ``total`` and expect that to
+    work. Relying on dict order to deliver it is a trap: PostgreSQL stores
+    ``JSONB`` object keys sorted by length then bytes, so a workflow that ran
+    on SQLite would reorder itself the moment it round-tripped through
+    Postgres and fail with "unknown variable". Resolving the dependencies
+    explicitly makes evaluation order a property of the expressions
+    themselves rather than of the storage engine.
+
+    Ties are broken by the incoming key order, so output stays stable.
+    """
+    names = list(compiled)
+    position = {name: index for index, name in enumerate(names)}
+    # Only dependencies on *sibling* expressions matter; input/nodes/upstream
+    # are already bound before any of this runs.
+    dependencies = {
+        name: {dep for dep in expression.referenced_names() if dep in compiled and dep != name}
+        for name, expression in compiled.items()
+    }
+
+    ordered: list[str] = []
+    resolved: set[str] = set()
+
+    while len(ordered) < len(names):
+        ready = sorted(
+            (n for n in names if n not in resolved and dependencies[n] <= resolved),
+            key=lambda n: position[n],
+        )
+        if not ready:
+            blocked = sorted(n for n in names if n not in resolved)
+            raise NodeConfigurationError(
+                "expressions reference each other in a cycle and cannot be "
+                f"ordered: {', '.join(blocked)}",
+                details={"unresolved": blocked},
+            )
+        for name in ready:
+            ordered.append(name)
+            resolved.add(name)
+
+    return ordered
 
 
 def _check_expression(source: Any, path: str) -> list[ConfigIssue]:

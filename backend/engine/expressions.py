@@ -233,6 +233,19 @@ class SafeExpression:
     def evaluate(self, variables: dict[str, Any] | None = None) -> Any:
         return _Evaluator(variables or {}).visit(self._tree.body, depth=0)
 
+    def referenced_names(self) -> set[str]:
+        """Bare identifiers this expression reads.
+
+        Excludes the safe-function table, so what comes back is the set of
+        *variables* the expression depends on. Callers use it to order
+        expressions by dependency instead of relying on dict key order.
+        """
+        return {
+            node.id
+            for node in ast.walk(self._tree)
+            if isinstance(node, ast.Name) and node.id not in SAFE_FUNCTIONS
+        }
+
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"SafeExpression({self.source!r})"
 
