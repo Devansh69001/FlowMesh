@@ -198,7 +198,7 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Lint
-        run: npm run lint || echo "::warning::eslint reported issues (non-blocking)"
+        run: npm run lint
 
       - name: Build
         run: npm run build

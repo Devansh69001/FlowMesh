@@ -9,11 +9,18 @@
  * memory is never left malformed.
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { NODE_META } from "@/lib/graph";
 import { prettyJson } from "@/lib/format";
 import type { NodeType, ValidationIssue, WorkflowNode } from "@/lib/types";
+
+/** A node config must be a JSON object, not a bare array, string or number. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === "object" && value !== null && !Array.isArray(value)
+  );
+}
 
 const ERROR_CATEGORIES = [
   "network",
@@ -122,7 +129,11 @@ export function NodeInspector({
         </summary>
         <JsonEditor
           value={node.config}
-          onCommit={(value) => onChange({ ...node, config: value })}
+          onCommit={(value) =>
+            // Keep the previous config if the text parses to something that
+            // is not an object; the editor still shows what was typed.
+            onChange({ ...node, config: isRecord(value) ? value : node.config })
+          }
         />
       </details>
 
@@ -255,6 +266,9 @@ function TypeSpecificFields({
   setConfig: (patch: Record<string, unknown>) => void;
   onChange: (node: WorkflowNode) => void;
 }) {
+  // Node config is arbitrary user-authored JSON validated server-side;
+  // `unknown` here would force a cast at every single field read.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const config = node.config as Record<string, any>;
 
   switch (node.type as NodeType) {
@@ -537,7 +551,9 @@ function TypeSpecificFields({
       return (
         <JsonEditor
           value={node.config}
-          onCommit={(value) => onChange({ ...node, config: value })}
+          onCommit={(value) =>
+            onChange({ ...node, config: isRecord(value) ? value : node.config })
+          }
         />
       );
   }
@@ -568,18 +584,22 @@ function JsonEditor({
   rows = 6,
 }: {
   value: unknown;
-  onCommit: (value: any) => void;
+  onCommit: (value: unknown) => void;
   rows?: number;
 }) {
-  const [text, setText] = useState(() => prettyJson(value));
+  const serialised = prettyJson(value);
+  const [text, setText] = useState(serialised);
   const [error, setError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
+  const [lastSynced, setLastSynced] = useState(serialised);
 
   // Re-sync when the node changes underneath us, but never while the user is
-  // mid-edit.
-  useEffect(() => {
-    if (!focused) setText(prettyJson(value));
-  }, [value, focused]);
+  // mid-edit. Adjusting state during render is React's documented pattern
+  // for this; doing it in an effect causes a cascading second render.
+  if (!focused && serialised !== lastSynced) {
+    setLastSynced(serialised);
+    setText(serialised);
+  }
 
   return (
     <div>

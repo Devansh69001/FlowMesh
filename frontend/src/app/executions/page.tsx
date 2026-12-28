@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { EmptyState, ErrorNotice, Spinner, StatusBadge } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
@@ -33,9 +33,10 @@ function ExecutionsContent() {
 
   const [workflowId, setWorkflowId] = useState(initialWorkflow);
   const [status, setStatus] = useState<ExecutionStatus | "">("");
-  const [rows, setRows] = useState<ExecutionSummary[]>([]);
+  // null means "not loaded yet", so the spinner is derived rather than
+  // driven by a setState call inside an effect.
+  const [rows, setRows] = useState<ExecutionSummary[] | null>(null);
   const [workflows, setWorkflows] = useState<WorkflowSummary[]>([]);
-  const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
 
   useEffect(() => {
@@ -45,29 +46,41 @@ function ExecutionsContent() {
       .catch(() => setWorkflows([]));
   }, []);
 
-  const load = useCallback(async () => {
-    try {
-      const result = await api.listExecutions({
-        workflow_id: workflowId || undefined,
-        status: status || undefined,
-        limit: 100,
-      });
-      setRows(result);
-      setErrors([]);
-    } catch (error) {
-      setErrors(error instanceof ApiError ? error.issues : [(error as Error).message]);
-    } finally {
-      setLoading(false);
-    }
-  }, [workflowId, status]);
-
   useEffect(() => {
-    setLoading(true);
+    // Defined inside the effect so the fetch is scoped to this subscription:
+    // the cancelled flag stops a slow response from a previous filter
+    // landing after the filter changed.
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        const result = await api.listExecutions({
+          workflow_id: workflowId || undefined,
+          status: status || undefined,
+          limit: 100,
+        });
+        if (cancelled) return;
+        setRows(result);
+        setErrors([]);
+      } catch (error) {
+        if (cancelled) return;
+        setErrors(
+          error instanceof ApiError ? error.issues : [(error as Error).message],
+        );
+        setRows((current) => current ?? []);
+      }
+    };
+
     load();
     // Poll so an in-flight run's status updates without a manual refresh.
     const timer = setInterval(load, 5_000);
-    return () => clearInterval(timer);
-  }, [load]);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [workflowId, status]);
+
+  const loading = rows === null;
 
   return (
     <div className="mx-auto w-full max-w-6xl flex-1 p-6">
@@ -114,7 +127,7 @@ function ExecutionsContent() {
 
       {loading ? (
         <Spinner label="Loading executions…" />
-      ) : rows.length === 0 ? (
+      ) : (rows ?? []).length === 0 ? (
         <EmptyState
           title="No executions match"
           body="Run a workflow from the editor, or relax the filters above."
@@ -138,7 +151,7 @@ function ExecutionsContent() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((execution) => (
+              {(rows ?? []).map((execution) => (
                 <tr
                   key={execution.id}
                   className="border-t border-edge/60 transition hover:bg-surfaceAlt/40"
