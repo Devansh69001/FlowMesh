@@ -3,6 +3,26 @@
 Base path: `/api/v1`. Interactive docs: `http://localhost:8000/docs`
 (OpenAPI at `/openapi.json`).
 
+## Authentication
+
+When the server has `API_KEYS` configured, every endpoint except `/`,
+`/docs`, `/openapi.json` and `/health` requires a key:
+
+```bash
+curl -H "X-API-Key: $FLOWMESH_KEY" http://localhost:8000/api/v1/workflows
+curl -H "Authorization: Bearer $FLOWMESH_KEY" http://localhost:8000/api/v1/workflows
+```
+
+A missing or wrong key returns `401` with `WWW-Authenticate: Bearer`:
+
+```json
+{"error": "unauthorized",
+ "message": "A valid API key is required. Send it as an 'X-API-Key' header or 'Authorization: Bearer <key>'."}
+```
+
+With no keys configured the API is open — the default for local development,
+and refused at startup in production unless `ALLOW_UNAUTHENTICATED=true`.
+
 ## Conventions
 
 * All bodies are JSON.
@@ -15,6 +35,7 @@ Base path: `/api/v1`. Interactive docs: `http://localhost:8000/docs`
 | 200 / 201 / 204 | success |
 | 404 | workflow or execution not found |
 | 422 | graph is invalid (body carries `issues`) |
+| 401 | missing or invalid API key |
 | 403 | blocked by a security policy |
 
 ---

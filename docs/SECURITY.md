@@ -14,6 +14,34 @@ below follows from taking that seriously.
 FlowMesh has **no authentication layer**. It is designed to sit behind one —
 see [Limitations](#what-this-does-not-do).
 
+## 0. Authentication
+
+Every endpoint except the public set requires an API key once `API_KEYS` is
+configured.
+
+* Keys are presented as `X-API-Key: <key>` or `Authorization: Bearer <key>`.
+* Comparison uses `hmac.compare_digest` against every configured key, so
+  rejection takes the same time regardless of how much of a key was right,
+  and timing does not reveal how many keys exist.
+* It is **middleware, not a per-route dependency** -- a route added later is
+  protected by default rather than silently public.
+* `ENVIRONMENT=production` with no keys **refuses to start**, unless
+  `ALLOW_UNAUTHENTICATED=true` says an upstream proxy handles it. That is an
+  explicit decision recorded in the environment, not an unset variable.
+* Keys are never logged, never echoed in an error, and never returned by any
+  endpoint. `GET /system/config` reports only how many are configured.
+* `PUBLIC_PATHS` keeps `/health`, `/` and the docs reachable, so load
+  balancer probes still work.
+
+Generate a key with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+`tests/test_auth.py` asserts both halves: configured keys are enforced on
+every endpoint, and no key value leaves the process.
+
 ## 1. No arbitrary code execution
 
 There is no `eval`, `exec`, `compile` or `__import__` anywhere in the engine.
@@ -119,9 +147,11 @@ forever. The outer workflow timeout bounds any run the per-node timeouts miss.
 
 Stated plainly, because a security section that only lists wins is not useful:
 
-* **No authentication or authorisation.** Every API caller can read and run
-  every workflow. Put it behind an authenticating proxy or add auth before
-  exposing it.
+* **Authentication is a shared key, not identity.** Every valid key has full
+  access: there are no users, roles or per-workflow permissions, and the
+  execution log does not record who triggered a run. For multi-user
+  deployments, terminate OIDC/SSO at a proxy and set
+  `ALLOW_UNAUTHENTICATED=true`.
 * **No per-tenant isolation.** One shared allowlist, one shared secret list.
 * **No outbound rate limiting.** A workflow can call an allowlisted host in a
   tight sequence; limit at the gateway if that matters.

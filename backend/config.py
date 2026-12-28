@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     # development and the test-suite.
     database_url: str = "sqlite+aiosqlite:///./flowmesh.db"
     db_echo: bool = False
+    # Create tables from the models at startup. Convenient in development;
+    # production should apply Alembic migrations instead. Left unset it
+    # resolves to "on everywhere except production" -- see
+    # Settings.should_create_schema.
+    auto_create_schema: bool | None = None
 
     # ---- CORS -----------------------------------------------------------
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
@@ -111,6 +116,18 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment in {"production", "prod"}
+
+    @property
+    def should_create_schema(self) -> bool:
+        """Whether startup creates tables from the models.
+
+        Development gets the convenience; production gets migrations, so a
+        schema change is a reviewed artifact rather than a side effect of a
+        deploy. An operator can still force either with AUTO_CREATE_SCHEMA.
+        """
+        if self.auto_create_schema is not None:
+            return self.auto_create_schema
+        return not self.is_production
 
     @property
     def api_key_set(self) -> set[str]:

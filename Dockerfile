@@ -40,7 +40,8 @@ COPY backend ./backend
 COPY evaluation ./evaluation
 COPY scripts ./scripts
 COPY workflows ./workflows
-COPY pyproject.toml ./
+COPY migrations ./migrations
+COPY alembic.ini pyproject.toml ./
 
 USER flowmesh
 

@@ -67,16 +67,43 @@ toolchain ships in the runtime layer.
 
 ## Schema management
 
-`init_db()` runs `create_all` on startup, which is fine for development and
-the containerised demo. For a real deployment, use Alembic (already a
-dependency) and remove the `init_db()` call from the lifespan:
+Migrations are Alembic, and they read `DATABASE_URL` from the environment --
+not from `alembic.ini` -- so they always target the same database the app
+does and no credentials live in a tracked file.
 
 ```bash
-alembic init migrations
-# point migrations/env.py at backend.models.Base.metadata
-alembic revision --autogenerate -m "initial schema"
-alembic upgrade head
+alembic upgrade head                      # apply
+alembic downgrade -1                      # roll back one
+alembic upgrade head --sql                # review the SQL without applying
+alembic revision --autogenerate -m "..."  # new revision from model changes
+alembic check                             # fail if models have drifted
 ```
+
+Startup creates tables from the models in development and **does not** in
+production, where `alembic upgrade head` owns the schema. `AUTO_CREATE_SCHEMA`
+overrides that either way. In Docker, the one-shot `seed` service runs the
+migration before loading the examples.
+
+CI runs `alembic upgrade head && alembic check && alembic downgrade base`, so
+a model change without a matching revision fails the build.
+
+## Authentication
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Put the result in `API_KEYS` (comma separated for more than one). Callers
+send `X-API-Key: <key>` or `Authorization: Bearer <key>`.
+
+`/health`, `/` and the docs stay public so probes keep working; everything
+else requires a key. **Production refuses to start with no keys** unless
+`ALLOW_UNAUTHENTICATED=true` declares that a proxy authenticates instead.
+
+For the UI, set `NEXT_PUBLIC_API_KEY` in `frontend/.env.local`. Note this is
+baked into the browser bundle, so it suits a single-user or trusted-network
+deployment; a multi-user setup should authenticate at a proxy and let the
+browser carry a session cookie.
 
 ## Production checklist
 
@@ -92,12 +119,12 @@ Security — read [SECURITY.md](SECURITY.md) first:
 - [ ] **`ALLOW_PRIVATE_NETWORK=false`** (the quickstart default is `true`)
 - [ ] `HTTP_ALLOWLIST` → only the hosts your workflows genuinely call
 - [ ] `SECRET_ALLOWLIST` → only the secrets workflows genuinely need
-- [ ] Put an authenticating proxy in front — **FlowMesh ships no auth**
+- [ ] Set `API_KEYS`, or `ALLOW_UNAUTHENTICATED=true` behind an auth proxy
 - [ ] Terminate TLS at the proxy
 
 Operations:
 
-- [ ] Run migrations instead of `create_all`
+- [ ] Run `alembic upgrade head` (production skips `create_all` already)
 - [ ] Scrape `GET /api/v1/health` for liveness
 - [ ] Back up Postgres; execution history is the audit trail
 - [ ] Set `MAX_PARALLELISM` to what your provider quota tolerates

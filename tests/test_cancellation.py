@@ -233,3 +233,69 @@ class TestAPICancellation:
 def test_poll_interval_is_sane(poll_seconds):
     """Slow enough not to hammer the database, fast enough to feel responsive."""
     assert 0.25 <= poll_seconds <= 5.0
+
+
+class TestReferentialIntegrity:
+    """SQLite enforces foreign keys per connection, not per database.
+
+    Setting the pragma once at startup only configures whichever pooled
+    connection served that call, so ON DELETE CASCADE fired or did not fire
+    depending on which connection a request was handed -- deleting a
+    workflow left its executions behind as orphans. These tests assert the
+    guarantee directly rather than relying on a delete test noticing.
+    """
+
+    async def test_foreign_keys_are_enforced_on_every_connection(self):
+        from sqlalchemy import text
+
+        from backend.config import settings
+        from backend.db import get_session_factory
+
+        if not settings.is_sqlite:
+            pytest.skip("Postgres enforces foreign keys itself")
+
+        factory = get_session_factory()
+        # Several separate sessions, so the pool hands out more than one
+        # underlying connection.
+        for _ in range(5):
+            async with factory() as session:
+                enforced = (
+                    await session.execute(text("PRAGMA foreign_keys"))
+                ).scalar()
+                assert enforced == 1
+
+    async def test_deleting_a_workflow_cascades_to_its_rows(self, db_session):
+        from sqlalchemy import func, select
+
+        from backend.models import NodeExecution
+
+        workflow, execution = await _create_run(
+            db_session, linear_graph(), {"topic": "x"}
+        )
+        await execution_service.run_execution(execution.id, workflow.graph)
+
+        async with execution_service.session_scope() as session:
+            assert (
+                await session.execute(
+                    select(func.count()).select_from(Execution)
+                )
+            ).scalar_one() == 1
+            assert (
+                await session.execute(
+                    select(func.count()).select_from(NodeExecution)
+                )
+            ).scalar_one() > 0
+
+        await workflow_service.delete_workflow(db_session, workflow.id)
+
+        async with execution_service.session_scope() as session:
+            executions = (
+                await session.execute(select(func.count()).select_from(Execution))
+            ).scalar_one()
+            nodes = (
+                await session.execute(
+                    select(func.count()).select_from(NodeExecution)
+                )
+            ).scalar_one()
+        assert executions == 0, "executions were orphaned by the workflow delete"
+        assert nodes == 0, "node_executions were orphaned by the workflow delete"

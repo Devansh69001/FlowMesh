@@ -13,6 +13,7 @@ import sys
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -112,10 +113,34 @@ def _engine_kwargs() -> dict:
     return kwargs
 
 
+def _enforce_sqlite_foreign_keys(engine: AsyncEngine) -> None:
+    """Turn on foreign key enforcement for every SQLite connection.
+
+    SQLite defaults ``foreign_keys`` to OFF and the setting is **per
+    connection**, not per database. Issuing the pragma once at startup only
+    configures whichever pooled connection happened to serve that call, so
+    ``ON DELETE CASCADE`` fires or does not fire depending on which
+    connection a request is handed -- deleting a workflow would leave its
+    executions behind as orphans.
+
+    Postgres enforces the constraint itself, so this is the one place the two
+    backends genuinely differ and it has to be closed explicitly.
+    """
+    if not settings.is_sqlite:
+        return
+
+    @event.listens_for(engine.sync_engine, "connect")
+    def _set_sqlite_pragma(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+
 def get_engine() -> AsyncEngine:
     global _engine
     if _engine is None:
         _engine = create_async_engine(settings.database_url, **_engine_kwargs())
+        _enforce_sqlite_foreign_keys(_engine)
     return _engine
 
 
@@ -131,17 +156,25 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 async def init_db() -> None:
     """Create tables if they are missing.
 
-    Fine for development and for the containerised demo.  A real deployment
-    runs Alembic migrations instead; see docs/DEPLOYMENT.md.
+    Skipped in production, where ``alembic upgrade head`` owns the schema so
+    a change is a reviewed migration rather than a side effect of a deploy.
+    ``AUTO_CREATE_SCHEMA`` overrides the default either way.
     """
-    engine = get_engine()
-    async with engine.begin() as connection:
-        if settings.is_sqlite:
-            # Foreign keys are off by default in SQLite, which would silently
-            # break ON DELETE CASCADE.
-            from sqlalchemy import text
+    if not settings.should_create_schema:
+        logger.info(
+            "schema creation skipped (environment=%s); apply migrations with "
+            "'alembic upgrade head'",
+            settings.environment,
+        )
+        # Still build the engine so the connect listeners are registered.
+        get_engine()
+        return
 
-            await connection.execute(text("PRAGMA foreign_keys=ON"))
+    engine = get_engine()
+    # Foreign keys are enforced by the connect listener registered in
+    # get_engine(), which covers every pooled connection rather than just
+    # this one.
+    async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
 
 

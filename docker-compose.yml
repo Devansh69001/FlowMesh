@@ -67,8 +67,11 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-flowmesh}:${POSTGRES_PASSWORD:-flowmesh}@db:5432/${POSTGRES_DB:-flowmesh}
       LLM_PROVIDER: ${LLM_PROVIDER:-mock}
-    command: ["python", "-m", "scripts.seed_examples"]
-    # One-shot: load the example workflows, then exit.
+    # One-shot: bring the schema up to date, then load the example
+    # workflows. The api service does not create tables in production, so
+    # this is what provisions them.
+    command: >
+      sh -c "alembic upgrade head && python -m scripts.seed_examples"
     restart: "no"
 
   web:

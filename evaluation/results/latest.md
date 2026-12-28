@@ -1,6 +1,6 @@
 # FlowMesh Evaluation Report
 
-Generated: `2026-12-28T11:58:40.668631+00:00`
+Generated: `2026-12-28T15:28:22.378729+00:00`
 
 All figures below are measured from the runs in this report. The LLM
 provider is the deterministic offline mock, so results are
@@ -19,7 +19,7 @@ reproducible; token counts are local estimates, not billing data.
 | Node success rate | 94.6% |
 | Retry frequency (extra attempts / executed node) | 0.081 |
 | Nodes completed / failed / skipped | 35 / 2 / 3 |
-| Latency median / p95 / max (ms) | 55 / 1290 / 1290 |
+| Latency median / p95 / max (ms) | 62 / 1501 / 1501 |
 
 > Several reliability cases are *designed* to fail (timeout, node
 > failure, blocked host). The workflow success rate above is therefore

@@ -68,6 +68,10 @@ No API key needed: the default provider is a deterministic offline simulator
 (`LLM_PROVIDER=mock`). Point `LLM_PROVIDER` at `openai` or `ollama` when you
 want real inference.
 
+The API is unauthenticated by default, which suits local development. Before
+exposing it anywhere, set `API_KEYS` — production refuses to start without
+it. See [docs/SECURITY.md](docs/SECURITY.md#0-authentication).
+
 ---
 
 ## Architecture
@@ -225,7 +229,7 @@ string-matching a message.
 | Non-retryable | `security` and `validation` are deterministic — never retried |
 | Propagation | `fail_fast` aborts the run; otherwise the failure propagates as skips |
 | Degradation | `continue_on_error` records the failure and continues with a null output |
-| Cancellation | Cooperative; observed mid-node and during retry backoff |
+| Cancellation | Cooperative and durable; works across workers, observed mid-node and during retry backoff |
 | Persistence | State is written as it happens, so a crash leaves a truthful record |
 
 A 4xx from an API is not retried (a client mistake will not fix itself);
@@ -239,6 +243,10 @@ sampling is stochastic.
 Full detail — including what this deliberately does *not* do — in
 [docs/SECURITY.md](docs/SECURITY.md).
 
+* **API key authentication**, enforced as middleware so a route added later
+  is protected by default. Production refuses to start without keys unless
+  `ALLOW_UNAUTHENTICATED=true` declares that a proxy handles it. Keys are
+  compared in constant time and never logged, echoed or returned.
 * **No `eval`/`exec`/`compile`/`__import__` anywhere in the engine.** A test
   greps the whole `backend/` tree to keep it that way.
 * **AST sandbox** for all expressions: allowlisted node types only, attribute
@@ -332,18 +340,24 @@ everywhere — never presented as billing data.
 ## Testing
 
 ```bash
-pytest -q                # 198 tests
+pytest -q                # 242 tests
 ruff check .
 cd frontend && npx tsc --noEmit && npm run build
+
+# the same suite against PostgreSQL
+FLOWMESH_TEST_DATABASE_URL=postgresql+psycopg://user@localhost:5432/flowmesh pytest -q
 ```
 
 | Suite | Tests | Covers |
 | --- | --- | --- |
-| `test_nodes.py` | 71 | Every node type: config validation, execution, error mapping, templating |
+| `test_nodes.py` | 74 | Every node type: config validation, execution, error mapping, templating |
 | `test_security.py` | 52 | Sandbox escapes, SSRF, secret redaction, output caps |
 | `test_api.py` | 32 | CRUD, validation, execution, cancellation, history, metrics, shipped workflows |
 | `test_engine.py` | 22 | Ordering, parallelism, branching, retries, timeouts, cancellation |
+| `test_auth.py` | 21 | Key enforcement, the production startup gate, no key leakage |
 | `test_graph_validation.py` | 21 | Structure, cycles, dependency ordering, reachability |
+| `test_cancellation.py` | 13 | Durable cancel flag, cross-worker teardown, referential integrity |
+| `test_migrations.py` | 7 | Upgrade, downgrade, and model/migration drift |
 
 Timing-sensitive behaviour is asserted with timings, not just statuses —
 `test_cancel_stops_a_running_execution` fails if a cancel takes longer than
@@ -387,7 +401,7 @@ reports 0% success before anything has run is lying.
 ```
 flowmesh/
 ├── backend/
-│   ├── api/            routes: workflows, executions, system
+│   ├── api/            routes: workflows, executions, system · API key auth
 │   ├── engine/         graph · executor · context · templating · expressions
 │   ├── nodes/          closed registry of seven typed handlers
 │   ├── providers/      openai-compatible · ollama · deterministic mock
@@ -398,9 +412,10 @@ flowmesh/
 │   ├── db.py           async engine and sessions
 │   └── main.py         FastAPI app
 ├── frontend/           Next.js editor (dependency-free canvas)
+├── migrations/         Alembic revisions (schema is versioned, not implied)
 ├── workflows/          four examples + eight reliability fixtures
 ├── evaluation/         harness and measured results
-├── tests/              198 tests
+├── tests/              242 tests
 ├── scripts/            seeding and the workflow CLI
 ├── docs/               architecture · API · security · nodes · deployment
 ├── .github/workflows/  CI
@@ -413,12 +428,14 @@ flowmesh/
 
 Known and deliberate:
 
-* **No authentication or authorisation.** Every caller can read and run every
-  workflow. It belongs behind an authenticating proxy.
-* **Single-process execution.** Runs execute in the API worker. The
-  cancellation registry is in-process, so with several workers a cancel may
-  land on the wrong one — the run is marked cancelled, but the in-flight node
-  is not torn down. Fixing this means a shared queue.
+* **Authentication is a shared key, not identity.** Every valid key has full
+  access — no users, no roles, no per-workflow permissions, and the log does
+  not record who triggered a run. Multi-user deployments should terminate
+  SSO at a proxy.
+* **Runs execute in the API worker.** Cancellation is durable and works
+  across workers, but scheduling is not: a run is owned by whichever process
+  accepted it and does not survive that process restarting. A shared queue
+  would fix both.
 * **No loops or sub-workflows.** Cycles are rejected. Fan-out over a list and
   calling one workflow from another are not supported.
 * **No streaming.** LLM responses are awaited whole; no token streaming to
@@ -427,8 +444,6 @@ Known and deliberate:
   approval".
 * **Node handlers run in-process.** The sandbox covers expressions, not
   handler code itself.
-* **`create_all` on startup.** Fine for dev and the demo; production wants
-  Alembic migrations (already a dependency).
 * **No workflow versioning UI.** `version` increments and executions record
   which revision ran, but you cannot diff or roll back from the editor.
 * **Mock provider is a simulator.** It produces deterministic, plausible
@@ -439,9 +454,9 @@ Known and deliberate:
 
 Roughly in order of value:
 
-1. Auth (API keys or OIDC) plus per-workflow permissions.
+1. Per-workflow permissions and OIDC/SSO on top of the existing key auth.
 2. A durable queue (`SELECT … FOR UPDATE SKIP LOCKED`, or Redis) so runs
-   survive a restart and cancellation works across workers.
+   survive a worker restart.
 3. Loop / fan-out nodes with bounded iteration.
 4. Sub-workflow nodes for composition.
 5. Streaming node output over SSE to the canvas.

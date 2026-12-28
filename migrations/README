@@ -1,0 +1,12 @@
+Alembic migrations for FlowMesh.
+
+The database URL comes from DATABASE_URL (via backend.config), not from
+alembic.ini, so migrations always target the same database the app uses.
+
+    alembic upgrade head                      # apply
+    alembic downgrade -1                      # roll back one
+    alembic revision --autogenerate -m "..."  # new revision from model changes
+    alembic upgrade head --sql                # review the SQL without applying
+
+SQLite runs with render_as_batch, so ALTER-heavy migrations work on both
+backends from the same script.
