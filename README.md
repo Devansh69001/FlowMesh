@@ -13,6 +13,8 @@ Trigger → Node → Node → Condition ─┬─ true ──→ Node ─┐
                                    └─ false ─→ Node ─┴─→ Output
 ```
 
+![FlowMesh dashboard](docs/images/dashboard.jpg)
+
 ---
 
 ## The problem
