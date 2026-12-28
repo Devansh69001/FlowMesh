@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 
 from backend import __version__
 from backend.api import routes_executions, routes_system, routes_workflows
+from backend.api.auth import APIKeyMiddleware, verify_startup_configuration
 from backend.config import settings
 from backend.db import assert_event_loop_supports_driver, dispose_db, init_db
 from backend.engine.errors import FlowMeshError, SecurityError, WorkflowValidationError
@@ -24,6 +25,9 @@ logger = logging.getLogger("flowmesh")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Fail fast on an unauthenticated production deployment, before the
+    # service ever accepts a request.
+    verify_startup_configuration()
     # Surface an incompatible event loop as an actionable message rather
     # than a driver-level error 30 frames deep.
     assert_event_loop_supports_driver()
@@ -55,12 +59,14 @@ app = FastAPI(
     openapi_url="/openapi.json",
 )
 
+app.add_middleware(APIKeyMiddleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_headers=["Content-Type", "Authorization", "X-API-Key"],
 )
 
 

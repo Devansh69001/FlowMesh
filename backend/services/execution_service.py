@@ -9,6 +9,7 @@ history back out.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -26,6 +27,10 @@ from backend.models.base import new_id, utcnow
 from backend.schemas.workflow import WorkflowGraph
 
 logger = logging.getLogger("flowmesh.execution")
+
+#: How often a running worker checks the durable cancel flag. The ceiling
+#: on cross-worker cancel latency; same-worker cancels are immediate.
+CANCEL_POLL_SECONDS = 1.0
 
 
 class ExecutionNotFound(Exception):
@@ -211,6 +216,13 @@ async def run_execution(execution_id: str, graph_document: dict[str, Any]) -> Ex
     )
     await registry.register(execution_id, executor)
 
+    # Watch the durable flag so a cancel issued against a *different* worker
+    # still stops this run. The in-process registry remains the fast path.
+    watcher = asyncio.create_task(
+        _watch_for_cancellation(execution_id, executor),
+        name=f"cancel-watch:{execution_id}",
+    )
+
     try:
         outcome = await executor.run(trigger_input)
     except Exception as exc:
@@ -218,10 +230,47 @@ async def run_execution(execution_id: str, graph_document: dict[str, Any]) -> Ex
         await _finalise_crash(execution_id, exc)
         raise
     finally:
+        watcher.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await watcher
         await registry.unregister(execution_id)
 
     await _persist_outcome(execution_id, outcome)
     return outcome
+
+
+async def _watch_for_cancellation(
+    execution_id: str, executor: WorkflowExecutor
+) -> None:
+    """Poll the durable cancel flag until the run is torn down.
+
+    Polling rather than listening keeps this portable across SQLite and
+    Postgres; the interval is the worst-case extra latency a cross-worker
+    cancel adds, on top of the engine's own near-instant teardown.
+    """
+    while True:
+        await asyncio.sleep(CANCEL_POLL_SECONDS)
+        try:
+            async with session_scope() as session:
+                requested = (
+                    await session.execute(
+                        select(Execution.cancel_requested).where(
+                            Execution.id == execution_id
+                        )
+                    )
+                ).scalar_one_or_none()
+        except Exception:
+            logger.debug("cancel poll failed for %s", execution_id, exc_info=True)
+            continue
+
+        if requested is None:
+            # The execution row is gone (workflow deleted mid-run); stop.
+            executor.cancel()
+            return
+        if requested:
+            logger.info("execution %s cancelled via the durable flag", execution_id)
+            executor.cancel()
+            return
 
 
 async def _persist_outcome(execution_id: str, outcome: ExecutionOutcome) -> None:
@@ -312,19 +361,34 @@ async def cancel_execution(session: AsyncSession, execution_id: str) -> Executio
     if execution is None:
         raise ExecutionNotFound(execution_id)
 
+    # The run is written through the engine's own sessions, so this one may
+    # still hold a pre-run snapshot. Without re-reading, cancelling an
+    # already-finished run would overwrite COMPLETED with CANCELLED.
+    await session.refresh(execution)
+
     status = ExecutionStatus(execution.status)
     if status.is_terminal:
         return execution
 
+    # Record the intent durably first. Whichever worker owns the run polls
+    # this flag, so the cancel lands even when this request did not reach
+    # the process executing it.
+    execution.cancel_requested = True
+    await session.commit()
+
+    # Fast path: if this worker owns the run, stop it now rather than waiting
+    # for the next poll.
     signalled = await registry.cancel(execution_id)
-    if not signalled:
-        # Not running in this process (queued, or owned by another worker):
-        # record the intent so it is not left dangling.
+
+    if not signalled and status is ExecutionStatus.QUEUED:
+        # Nothing has picked it up yet, so no worker will ever observe the
+        # flag; finalise it here instead of leaving it dangling.
         execution.status = str(ExecutionStatus.CANCELLED)
         execution.error = "cancelled before the run started"
         execution.finished_at = utcnow()
         await session.commit()
-        await session.refresh(execution)
+
+    await session.refresh(execution)
     return execution
 
 

@@ -86,7 +86,13 @@ async def public_config() -> dict[str, Any]:
             "http_max_response_bytes": settings.http_max_response_bytes,
         },
         "security": {
-            # Names only -- values stay in the process environment.
+            # Counts and names only -- no key or secret value ever leaves
+            # the process.
+            "auth": {
+                "enabled": settings.auth_enabled,
+                "keys_configured": len(settings.api_key_set),
+                "unauthenticated_allowed": settings.allow_unauthenticated,
+            },
             "http_allowlist": sorted(settings.http_allowlist_set),
             "allow_private_network": settings.allow_private_network,
             "secrets": list_secret_names(),

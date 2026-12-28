@@ -24,6 +24,20 @@ import type {
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
 
+/**
+ * API key, when the backend requires one.
+ *
+ * NEXT_PUBLIC_* values are baked into the browser bundle, so this is only
+ * appropriate for a single-user or trusted-network deployment. A real
+ * multi-user setup should terminate auth at a proxy and let the browser
+ * carry a session cookie instead of a shared key.
+ */
+const API_KEY = process.env.NEXT_PUBLIC_API_KEY ?? "";
+
+function authHeaders(): Record<string, string> {
+  return API_KEY ? { "X-API-Key": API_KEY } : {};
+}
+
 export class ApiError extends Error {
   status: number;
   detail: unknown;
@@ -52,7 +66,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders(),
+        ...(init?.headers ?? {}),
+      },
       cache: "no-store",
     });
   } catch (cause) {
@@ -69,6 +87,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const body = text ? safeJson(text) : null;
 
   if (!response.ok) {
+    if (response.status === 401) {
+      throw new ApiError(
+        "The API rejected this request: a valid API key is required. Set " +
+          "NEXT_PUBLIC_API_KEY in frontend/.env.local and restart the dev server.",
+        401,
+        body,
+      );
+    }
     const detail =
       body && typeof body === "object" && "detail" in body
         ? (body as { detail: unknown }).detail

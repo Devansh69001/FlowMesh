@@ -36,6 +36,16 @@ class Settings(BaseSettings):
     # ---- CORS -----------------------------------------------------------
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
+    # ---- authentication -------------------------------------------------
+    # Comma separated API keys. Empty means the API is unauthenticated, which
+    # is fine for local development and refused in production unless
+    # allow_unauthenticated is set (for deployments that authenticate at a
+    # proxy instead).
+    api_keys: str = ""
+    allow_unauthenticated: bool = False
+    #: Endpoints reachable without a key, so probes and the docs still work.
+    public_paths: str = "/,/docs,/redoc,/openapi.json,{prefix}/health"
+
     # ---- execution limits ----------------------------------------------
     default_node_timeout_seconds: float = 30.0
     max_node_timeout_seconds: float = 300.0
@@ -97,6 +107,27 @@ class Settings(BaseSettings):
     @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment in {"production", "prod"}
+
+    @property
+    def api_key_set(self) -> set[str]:
+        return {k.strip() for k in self.api_keys.split(",") if k.strip()}
+
+    @property
+    def auth_enabled(self) -> bool:
+        return bool(self.api_key_set)
+
+    @property
+    def public_path_set(self) -> set[str]:
+        """Paths that never require a key, with ``{prefix}`` expanded."""
+        return {
+            p.strip().format(prefix=self.api_prefix)
+            for p in self.public_paths.split(",")
+            if p.strip()
+        }
 
 
 @lru_cache(maxsize=1)

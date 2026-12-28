@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, ForeignKey, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.enums import ExecutionStatus, NodeStatus
@@ -42,6 +42,13 @@ class Execution(Base):
     #: execution log stays readable after the workflow is edited.
     graph_snapshot: Mapped[dict[str, Any] | None] = mapped_column(
         JSONType, nullable=True
+    )
+    #: Durable cancellation signal. The in-process registry is faster, but it
+    #: only reaches runs owned by this worker; this column is what makes a
+    #: cancel work when the request lands on a different one. The worker
+    #: executing the run polls it and tears the run down.
+    cancel_requested: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default=text("0")
     )
 
     created_at: Mapped[datetime] = mapped_column(
