@@ -43,6 +43,15 @@ COPY workflows ./workflows
 COPY migrations ./migrations
 COPY alembic.ini pyproject.toml ./
 
+# /app itself stays root-owned and read-only to the app user. Anything the
+# container legitimately writes (a SQLite file, when no Postgres is wired up)
+# goes here, which is the only directory the unprivileged user owns.
+RUN mkdir -p /app/data && chown flowmesh:flowmesh /app/data
+
+# Overridden by compose, which points the API at Postgres. The default keeps
+# a bare `docker run` working without writing outside /app/data.
+ENV DATABASE_URL=sqlite+aiosqlite:////app/data/flowmesh.db
+
 USER flowmesh
 
 EXPOSE 8000

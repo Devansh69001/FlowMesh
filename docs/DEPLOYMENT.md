@@ -65,6 +65,19 @@ ready via a `pg_isready` healthcheck, not just started.
 Both images run as unprivileged users and are multi-stage, so no build
 toolchain ships in the runtime layer.
 
+Because the API runs unprivileged, `/app` is not writable to it. The only
+writable path in the image is `/app/data`, which is where the default
+`DATABASE_URL` puts its SQLite file when the container is run on its own:
+
+```bash
+docker build -t flowmesh-api .
+docker run --rm -p 8000:8000 -e LLM_PROVIDER=mock flowmesh-api
+```
+
+Compose overrides `DATABASE_URL` to point at Postgres, so `/app/data` goes
+unused there. Mount a volume over it if you want a standalone container's
+SQLite file to survive a restart.
+
 ## Schema management
 
 Migrations are Alembic, and they read `DATABASE_URL` from the environment --
