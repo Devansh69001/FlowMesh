@@ -48,7 +48,7 @@ jobs:
         run: ruff format --check .
 
       - name: Run tests
-        run: pytest -q
+        run: pytest -rs
 
       - name: Validate every shipped workflow document
         run: |
@@ -123,7 +123,7 @@ jobs:
           DATABASE_URL: ${{ env.PG_URL }}
 
       - name: Run the suite against PostgreSQL
-        run: pytest -q
+        run: pytest -rs
         env:
           FLOWMESH_TEST_DATABASE_URL: ${{ env.PG_URL }}
 
