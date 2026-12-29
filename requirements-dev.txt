@@ -1,4 +1,4 @@
 -r requirements.txt
 pytest>=8.0
 pytest-asyncio>=0.23
-ruff>=0.4
+ruff>=0.16,<0.17            # pinned: `ruff format --check` is a blocking gate
