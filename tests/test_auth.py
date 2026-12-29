@@ -97,9 +97,7 @@ class TestEnforcement:
         assert response.headers.get("WWW-Authenticate") == "Bearer"
 
     async def test_wrong_key_is_rejected(self, client, auth_on):
-        response = await client.get(
-            "/api/v1/workflows", headers={"X-API-Key": "not-the-key"}
-        )
+        response = await client.get("/api/v1/workflows", headers={"X-API-Key": "not-the-key"})
         assert response.status_code == 401
 
     @pytest.mark.parametrize(
@@ -162,9 +160,7 @@ class TestEnforcement:
 
 class TestNoKeyLeakage:
     async def test_config_endpoint_reports_status_not_keys(self, client, auth_on):
-        response = await client.get(
-            "/api/v1/system/config", headers={"X-API-Key": VALID_KEY}
-        )
+        response = await client.get("/api/v1/system/config", headers={"X-API-Key": VALID_KEY})
         assert response.status_code == 200
         body = response.text
         assert VALID_KEY not in body
@@ -179,8 +175,6 @@ class TestNoKeyLeakage:
 
     async def test_rejection_does_not_echo_the_supplied_key(self, client, auth_on):
         attempted = "sk-live-should-never-be-echoed"
-        response = await client.get(
-            "/api/v1/workflows", headers={"X-API-Key": attempted}
-        )
+        response = await client.get("/api/v1/workflows", headers={"X-API-Key": attempted})
         assert response.status_code == 401
         assert attempted not in response.text

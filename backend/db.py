@@ -63,9 +63,7 @@ def _ensure_compatible_event_loop_policy() -> None:
         return
 
     asyncio.set_event_loop_policy(selector_policy())
-    logger.info(
-        "selected the asyncio selector event loop policy for async Postgres on Windows"
-    )
+    logger.info("selected the asyncio selector event loop policy for async Postgres on Windows")
 
 
 def assert_event_loop_supports_driver() -> None:

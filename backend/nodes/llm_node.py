@@ -68,8 +68,7 @@ class LLMNode(NodeHandler):
         "simulate": {
             "type": "object",
             "description": (
-                "Mock-provider fault injection: "
-                "{fail_times, error, delay_seconds, key}."
+                "Mock-provider fault injection: {fail_times, error, delay_seconds, key}."
             ),
         },
     }
@@ -80,8 +79,7 @@ class LLMNode(NodeHandler):
 
         provider = config.get("provider")
         if provider is not None and (
-            not isinstance(provider, str)
-            or provider.lower() not in SUPPORTED_PROVIDERS
+            not isinstance(provider, str) or provider.lower() not in SUPPORTED_PROVIDERS
         ):
             issues.append(
                 issue(
@@ -133,9 +131,7 @@ class LLMNode(NodeHandler):
 
         json_keys = config.get("json_keys")
         if json_keys is not None and not isinstance(json_keys, list):
-            issues.append(
-                issue("invalid_config", "json_keys must be a list", path="json_keys")
-            )
+            issues.append(issue("invalid_config", "json_keys must be a list", path="json_keys"))
         if json_keys and response_format != "json":
             issues.append(
                 issue(
@@ -199,9 +195,7 @@ class LLMNode(NodeHandler):
             temperature=coerce_float(config.get("temperature"), 0.2),
             max_tokens=coerce_int(config.get("max_tokens"), 512),
             response_format=response_format,
-            timeout_seconds=min(
-                node.effective_timeout, settings.llm_timeout_seconds
-            ),
+            timeout_seconds=min(node.effective_timeout, settings.llm_timeout_seconds),
             extra=extra,
         )
 
@@ -227,8 +221,7 @@ class LLMNode(NodeHandler):
             missing = [k for k in required_keys if k not in parsed]
             if missing:
                 raise ProviderError(
-                    f"model response is missing required key(s): "
-                    f"{', '.join(missing)}",
+                    f"model response is missing required key(s): {', '.join(missing)}",
                     details={"missing": missing, "received_keys": sorted(parsed)},
                 )
             output["json"] = parsed
@@ -272,8 +265,7 @@ def _parse_json(text: str, provider_name: str) -> dict[str, Any]:
 
     if not isinstance(parsed, dict):
         raise ProviderError(
-            "expected a JSON object from the model, got "
-            f"{type(parsed).__name__}",
+            f"expected a JSON object from the model, got {type(parsed).__name__}",
             details={"excerpt": candidate[:300]},
         )
     return parsed

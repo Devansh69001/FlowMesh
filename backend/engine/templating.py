@@ -71,9 +71,7 @@ class ReferenceResolver:
         """Variable bindings exposed to sandboxed expressions."""
         variables: dict[str, Any] = {
             "input": self.trigger_input,
-            "nodes": {
-                node_id: {"output": out} for node_id, out in self.node_outputs.items()
-            },
+            "nodes": {node_id: {"output": out} for node_id, out in self.node_outputs.items()},
         }
         variables.update(self.extra_roots)
         return variables
@@ -117,9 +115,7 @@ class ReferenceResolver:
 
         if root == "secrets":
             if len(parts) != 2:
-                raise TransformError(
-                    "secret references must be '{{ secrets.NAME }}'"
-                )
+                raise TransformError("secret references must be '{{ secrets.NAME }}'")
             return self._resolve_secret(parts[1])
 
         if root == "input":
@@ -142,10 +138,7 @@ class ReferenceResolver:
         if root in self.extra_roots:
             return _walk(self.extra_roots[root], parts[1:], path)
 
-        raise TransformError(
-            f"unknown reference root '{root}' "
-            "(expected input, nodes, secrets)"
-        )
+        raise TransformError(f"unknown reference root '{root}' (expected input, nodes, secrets)")
 
     def _resolve_secret(self, name: str) -> str:
         if self._secret_lookup is None:
@@ -181,13 +174,10 @@ def _walk(value: Any, parts: list[str], original: str) -> Any:
             try:
                 index = int(part)
             except ValueError as exc:
-                raise TransformError(
-                    f"'{original}': '{part}' is not a valid list index"
-                ) from exc
+                raise TransformError(f"'{original}': '{part}' is not a valid list index") from exc
             if not -len(current) <= index < len(current):
                 raise TransformError(
-                    f"'{original}': index {index} out of range "
-                    f"(length {len(current)})"
+                    f"'{original}': index {index} out of range (length {len(current)})"
                 )
             current = current[index]
         else:

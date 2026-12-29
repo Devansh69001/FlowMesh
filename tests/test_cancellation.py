@@ -92,9 +92,7 @@ class TestDurableFlag:
         assert row.finished_at is not None
 
     async def test_cancelling_a_finished_run_is_a_no_op(self, db_session):
-        workflow, execution = await _create_run(
-            db_session, linear_graph(), {"topic": "x"}
-        )
+        workflow, execution = await _create_run(db_session, linear_graph(), {"topic": "x"})
         await execution_service.run_execution(execution.id, workflow.graph)
 
         before = await _reload(execution.id)
@@ -117,9 +115,7 @@ class TestCrossWorkerCancellation:
         workflow, execution = await _create_run(db_session, slow_workflow_graph(8.0))
 
         started = time.perf_counter()
-        task = asyncio.create_task(
-            execution_service.run_execution(execution.id, workflow.graph)
-        )
+        task = asyncio.create_task(execution_service.run_execution(execution.id, workflow.graph))
         await asyncio.sleep(0.6)  # let the slow node start
 
         # Simulate the request landing on a different worker: clear the
@@ -141,9 +137,7 @@ class TestCrossWorkerCancellation:
     async def test_cancelled_run_is_persisted_as_cancelled(self, db_session):
         workflow, execution = await _create_run(db_session, slow_workflow_graph(8.0))
 
-        task = asyncio.create_task(
-            execution_service.run_execution(execution.id, workflow.graph)
-        )
+        task = asyncio.create_task(execution_service.run_execution(execution.id, workflow.graph))
         await asyncio.sleep(0.6)
         await execution_service.registry.unregister(execution.id)
         async with execution_service.session_scope() as session:
@@ -163,9 +157,7 @@ class TestCrossWorkerCancellation:
         """Same-worker cancels must not regress to polling latency."""
         workflow, execution = await _create_run(db_session, slow_workflow_graph(8.0))
 
-        task = asyncio.create_task(
-            execution_service.run_execution(execution.id, workflow.graph)
-        )
+        task = asyncio.create_task(execution_service.run_execution(execution.id, workflow.graph))
         await asyncio.sleep(0.4)
 
         started = time.perf_counter()
@@ -181,9 +173,7 @@ class TestCrossWorkerCancellation:
 
     async def test_watcher_does_not_disturb_a_normal_run(self, db_session):
         """The poller must be invisible to runs that are never cancelled."""
-        workflow, execution = await _create_run(
-            db_session, linear_graph(), {"topic": "x"}
-        )
+        workflow, execution = await _create_run(db_session, linear_graph(), {"topic": "x"})
         outcome = await execution_service.run_execution(execution.id, workflow.graph)
         assert outcome.status is ExecutionStatus.COMPLETED
 
@@ -259,9 +249,7 @@ class TestReferentialIntegrity:
         # underlying connection.
         for _ in range(5):
             async with factory() as session:
-                enforced = (
-                    await session.execute(text("PRAGMA foreign_keys"))
-                ).scalar()
+                enforced = (await session.execute(text("PRAGMA foreign_keys"))).scalar()
                 assert enforced == 1
 
     async def test_deleting_a_workflow_cascades_to_its_rows(self, db_session):
@@ -269,21 +257,15 @@ class TestReferentialIntegrity:
 
         from backend.models import NodeExecution
 
-        workflow, execution = await _create_run(
-            db_session, linear_graph(), {"topic": "x"}
-        )
+        workflow, execution = await _create_run(db_session, linear_graph(), {"topic": "x"})
         await execution_service.run_execution(execution.id, workflow.graph)
 
         async with execution_service.session_scope() as session:
             assert (
-                await session.execute(
-                    select(func.count()).select_from(Execution)
-                )
+                await session.execute(select(func.count()).select_from(Execution))
             ).scalar_one() == 1
             assert (
-                await session.execute(
-                    select(func.count()).select_from(NodeExecution)
-                )
+                await session.execute(select(func.count()).select_from(NodeExecution))
             ).scalar_one() > 0
 
         await workflow_service.delete_workflow(db_session, workflow.id)
@@ -293,9 +275,7 @@ class TestReferentialIntegrity:
                 await session.execute(select(func.count()).select_from(Execution))
             ).scalar_one()
             nodes = (
-                await session.execute(
-                    select(func.count()).select_from(NodeExecution)
-                )
+                await session.execute(select(func.count()).select_from(NodeExecution))
             ).scalar_one()
         assert executions == 0, "executions were orphaned by the workflow delete"
         assert nodes == 0, "node_executions were orphaned by the workflow delete"

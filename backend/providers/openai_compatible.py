@@ -68,8 +68,7 @@ class OpenAICompatibleProvider(LLMProvider):
                 )
         except httpx.TimeoutException as exc:
             raise NetworkError(
-                f"request to {self.name} timed out after "
-                f"{request.timeout_seconds}s"
+                f"request to {self.name} timed out after {request.timeout_seconds}s"
             ) from exc
         except httpx.HTTPError as exc:
             raise NetworkError(f"could not reach {self.name}: {exc}") from exc
@@ -134,9 +133,7 @@ class OpenAICompatibleProvider(LLMProvider):
             }
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
-                response = await client.get(
-                    f"{self.base_url}/models", headers=self._headers()
-                )
+                response = await client.get(f"{self.base_url}/models", headers=self._headers())
             ok = response.status_code < 400
             return {
                 "provider": self.name,

@@ -43,9 +43,7 @@ def _safe_len(value: Any) -> int:
     try:
         return len(value)
     except TypeError as exc:  # pragma: no cover - defensive
-        raise TransformError(
-            f"len() is not supported for {type(value).__name__}"
-        ) from exc
+        raise TransformError(f"len() is not supported for {type(value).__name__}") from exc
 
 
 def _safe_round(value: Any, ndigits: int = 0) -> Any:
@@ -155,9 +153,7 @@ SAFE_FUNCTIONS: Final[dict[str, Any]] = {
     "last": _safe_last,
     "sorted": lambda xs: sorted(list(xs)[:MAX_CONTAINER_ITEMS]),
     "keys": lambda d: sorted(d.keys()) if isinstance(d, dict) else [],
-    "values": (
-        lambda d: list(d.values())[:MAX_CONTAINER_ITEMS] if isinstance(d, dict) else []
-    ),
+    "values": (lambda d: list(d.values())[:MAX_CONTAINER_ITEMS] if isinstance(d, dict) else []),
     "is_empty": lambda v: v is None or v == "" or v == [] or v == {},
     "default": lambda v, d: d if (v is None or v == "") else v,
     "floor": lambda v: math.floor(float(v)),
@@ -216,9 +212,7 @@ class SafeExpression:
         if not isinstance(source, str):
             raise TransformError("expression must be a string")
         if len(source) > MAX_EXPRESSION_LENGTH:
-            raise SecurityError(
-                f"expression exceeds {MAX_EXPRESSION_LENGTH} characters"
-            )
+            raise SecurityError(f"expression exceeds {MAX_EXPRESSION_LENGTH} characters")
         if "__" in source:
             # Belt and braces: attribute access is already rejected below.
             raise SecurityError("dunder identifiers are not permitted in expressions")
@@ -257,14 +251,10 @@ def _validate_tree(tree: ast.Expression) -> None:
         if isinstance(node, ast.Attribute):
             raise SecurityError("attribute access is not permitted in expressions")
         if not isinstance(node, _ALLOWED_NODES):
-            raise SecurityError(
-                f"{type(node).__name__} is not permitted in expressions"
-            )
+            raise SecurityError(f"{type(node).__name__} is not permitted in expressions")
         if isinstance(node, ast.Call):
             if not isinstance(node.func, ast.Name):
-                raise SecurityError(
-                    "only direct calls to safe functions are permitted"
-                )
+                raise SecurityError("only direct calls to safe functions are permitted")
             if node.func.id not in SAFE_FUNCTIONS:
                 raise SecurityError(f"function '{node.func.id}' is not allowed")
             if node.keywords:

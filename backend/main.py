@@ -80,9 +80,7 @@ async def security_error_handler(request: Request, exc: SecurityError) -> JSONRe
 
 
 @app.exception_handler(WorkflowValidationError)
-async def validation_error_handler(
-    request: Request, exc: WorkflowValidationError
-) -> JSONResponse:
+async def validation_error_handler(request: Request, exc: WorkflowValidationError) -> JSONResponse:
     return JSONResponse(
         status_code=422,
         content={"error": "validation_error", "message": exc.message, **exc.details},

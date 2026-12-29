@@ -127,9 +127,7 @@ class DatabaseRecorder:
                             id=new_id(),
                             execution_id=self.execution_id,
                             node_id=record.node_id,
-                            sequence=self._sequence.setdefault(
-                                record.node_id, len(self._sequence)
-                            ),
+                            sequence=self._sequence.setdefault(record.node_id, len(self._sequence)),
                         )
                         session.add(row)
                     _apply_record(row, record)
@@ -186,9 +184,7 @@ async def create_execution(
                 node_type=str(node.get("type", "unknown")),
                 name=str(node.get("name") or node.get("id") or ""),
                 status=str(NodeStatus.QUEUED),
-                max_attempts=int(
-                    (node.get("retry") or {}).get("max_attempts", 1) or 1
-                ),
+                max_attempts=int((node.get("retry") or {}).get("max_attempts", 1) or 1),
             )
         )
 
@@ -239,9 +235,7 @@ async def run_execution(execution_id: str, graph_document: dict[str, Any]) -> Ex
     return outcome
 
 
-async def _watch_for_cancellation(
-    execution_id: str, executor: WorkflowExecutor
-) -> None:
+async def _watch_for_cancellation(execution_id: str, executor: WorkflowExecutor) -> None:
     """Poll the durable cancel flag until the run is torn down.
 
     Polling rather than listening keeps this portable across SQLite and
@@ -254,9 +248,7 @@ async def _watch_for_cancellation(
             async with session_scope() as session:
                 requested = (
                     await session.execute(
-                        select(Execution.cancel_requested).where(
-                            Execution.id == execution_id
-                        )
+                        select(Execution.cancel_requested).where(Execution.id == execution_id)
                     )
                 ).scalar_one_or_none()
         except Exception:
@@ -281,9 +273,7 @@ async def _persist_outcome(execution_id: str, outcome: ExecutionOutcome) -> None
         execution.status = str(outcome.status)
         execution.output = outcome.output
         execution.error = outcome.error
-        execution.error_category = (
-            str(outcome.error_category) if outcome.error_category else None
-        )
+        execution.error_category = str(outcome.error_category) if outcome.error_category else None
         execution.failed_node_id = outcome.failed_node_id
         execution.metrics = outcome.metrics
         execution.started_at = outcome.started_at
@@ -295,9 +285,7 @@ async def _persist_outcome(execution_id: str, outcome: ExecutionOutcome) -> None
         rows = (
             (
                 await session.execute(
-                    select(NodeExecution).where(
-                        NodeExecution.execution_id == execution_id
-                    )
+                    select(NodeExecution).where(NodeExecution.execution_id == execution_id)
                 )
             )
             .scalars()
@@ -429,7 +417,7 @@ async def list_executions(
     if since_days:
         cutoff = datetime.now(UTC) - timedelta(days=since_days)
         statement = statement.where(Execution.created_at >= cutoff)
-    statement = statement.limit(min(limit, 200)).offset(offset).execution_options(
-        populate_existing=True
+    statement = (
+        statement.limit(min(limit, 200)).offset(offset).execution_options(populate_existing=True)
     )
     return list((await session.execute(statement)).scalars().all())

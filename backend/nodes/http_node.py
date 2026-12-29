@@ -67,7 +67,11 @@ class HTTPRequestNode(NodeHandler):
         "headers": {"type": "object", "description": "Use {{ secrets.NAME }} for credentials."},
         "query": {"type": "object"},
         "json_body": {"type": "object", "description": "Sent as a JSON request body."},
-        "body": {"type": "string", "widget": "textarea", "description": "Raw body; ignored when json_body is set."},
+        "body": {
+            "type": "string",
+            "widget": "textarea",
+            "description": "Raw body; ignored when json_body is set.",
+        },
         "timeout_seconds": {"type": "number", "default": 15, "min": 1, "max": 120},
         "expected_status": {
             "type": "array",
@@ -102,9 +106,7 @@ class HTTPRequestNode(NodeHandler):
         for key in ("headers", "query", "json_body"):
             value = config.get(key)
             if value is not None and not isinstance(value, dict):
-                issues.append(
-                    issue("invalid_config", f"'{key}' must be an object", path=key)
-                )
+                issues.append(issue("invalid_config", f"'{key}' must be an object", path=key))
 
         headers = config.get("headers")
         if isinstance(headers, dict):
@@ -127,16 +129,15 @@ class HTTPRequestNode(NodeHandler):
 
         expected = config.get("expected_status")
         if expected is not None and (
-            not isinstance(expected, list)
-            or not all(isinstance(s, int) for s in expected)
+            not isinstance(expected, list) or not all(isinstance(s, int) for s in expected)
         ):
             issues.append(
-                    issue(
-                        "invalid_config",
-                        "expected_status must be a list of integers",
-                        path="expected_status",
-                    )
+                issue(
+                    "invalid_config",
+                    "expected_status must be a list of integers",
+                    path="expected_status",
                 )
+            )
 
         timeout = config.get("timeout_seconds")
         if timeout is not None:
@@ -179,9 +180,7 @@ class HTTPRequestNode(NodeHandler):
         json_body = config.get("json_body")
         raw_body = config.get("body")
         timeout = min(
-            coerce_float(
-                config.get("timeout_seconds"), settings.http_default_timeout_seconds
-            ),
+            coerce_float(config.get("timeout_seconds"), settings.http_default_timeout_seconds),
             node.effective_timeout,
         )
 
@@ -210,9 +209,7 @@ class HTTPRequestNode(NodeHandler):
                 body = await _read_capped(response)
                 await response.aclose()
         except httpx.TimeoutException as exc:
-            raise NetworkError(
-                f"request to {parsed.hostname} timed out after {timeout}s"
-            ) from exc
+            raise NetworkError(f"request to {parsed.hostname} timed out after {timeout}s") from exc
         except httpx.HTTPError as exc:
             raise NetworkError(
                 f"request to {parsed.hostname} failed: {type(exc).__name__}: {exc}"
@@ -222,9 +219,7 @@ class HTTPRequestNode(NodeHandler):
         status = response.status_code
 
         safe_headers = {
-            k: v
-            for k, v in response.headers.items()
-            if k.lower() not in SENSITIVE_RESPONSE_HEADERS
+            k: v for k, v in response.headers.items() if k.lower() not in SENSITIVE_RESPONSE_HEADERS
         }
 
         output: dict[str, Any] = {
@@ -249,9 +244,7 @@ class HTTPRequestNode(NodeHandler):
             output.setdefault("text", text[:20_000])
 
         expected = config.get("expected_status")
-        acceptable = (
-            set(expected) if isinstance(expected, list) and expected else None
-        )
+        acceptable = set(expected) if isinstance(expected, list) and expected else None
         success = status in acceptable if acceptable else 200 <= status < 300
 
         if not success:
@@ -259,12 +252,8 @@ class HTTPRequestNode(NodeHandler):
             # worth retrying.  The category drives the retry policy.
             detail = {"status_code": status, "excerpt": text[:300]}
             if status in (408, 425, 429) or status >= 500:
-                raise NetworkError(
-                    f"{parsed.hostname} returned HTTP {status}", details=detail
-                )
-            error = NodeExecutionError(
-                f"{parsed.hostname} returned HTTP {status}", details=detail
-            )
+                raise NetworkError(f"{parsed.hostname} returned HTTP {status}", details=detail)
+            error = NodeExecutionError(f"{parsed.hostname} returned HTTP {status}", details=detail)
             error.retryable = False
             raise error
 
@@ -317,9 +306,7 @@ def _host_allowed(hostname: str, allowlist: set[str]) -> bool:
     if hostname in allowlist:
         return True
     # A leading-dot entry allowlists a whole domain: ".example.com".
-    return any(
-        entry.startswith(".") and hostname.endswith(entry) for entry in allowlist
-    )
+    return any(entry.startswith(".") and hostname.endswith(entry) for entry in allowlist)
 
 
 def _resolve(hostname: str) -> list[ipaddress._BaseAddress]:
@@ -361,10 +348,7 @@ def _looks_like_raw_secret(name: str, value: str) -> bool:
         return False
     if lowered in {"authorization", "proxy-authorization"}:
         return True
-    return (
-        ("key" in lowered or "token" in lowered or "secret" in lowered)
-        and len(value) >= 16
-    )
+    return ("key" in lowered or "token" in lowered or "secret" in lowered) and len(value) >= 16
 
 
 def _safe_url(parsed) -> str:

@@ -72,9 +72,7 @@ class TestExpressionSandbox:
         engine_dir = pathlib.Path(__file__).resolve().parent.parent / "backend"
         offenders = []
         for path in engine_dir.rglob("*.py"):
-            for lineno, line in enumerate(
-                path.read_text(encoding="utf-8").splitlines(), 1
-            ):
+            for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 stripped = line.strip()
                 if stripped.startswith("#"):
                     continue
@@ -191,9 +189,7 @@ class TestSecrets:
     def test_denylisted_secret_is_refused_even_if_allowlisted(self, monkeypatch):
         from backend.config import settings
 
-        monkeypatch.setattr(
-            settings, "secret_allowlist", "DATABASE_URL,DEMO_API_TOKEN"
-        )
+        monkeypatch.setattr(settings, "secret_allowlist", "DATABASE_URL,DEMO_API_TOKEN")
         with pytest.raises(SecurityError) as excinfo:
             secrets.get_secret("DATABASE_URL")
         assert "permanently blocked" in str(excinfo.value)
@@ -226,9 +222,7 @@ class TestSecrets:
                 {
                     "id": "echo",
                     "type": "json_transform",
-                    "config": {
-                        "mapping": {"leaked": "token={{ secrets.DEMO_API_TOKEN }}"}
-                    },
+                    "config": {"mapping": {"leaked": "token={{ secrets.DEMO_API_TOKEN }}"}},
                 },
                 {
                     "id": "end",

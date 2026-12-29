@@ -235,9 +235,7 @@ class TestRetries:
         assert attempts(outcome)["blocked"] == 1
 
     async def test_backoff_delay_is_actually_waited(self):
-        graph = _flaky_graph(
-            fail_times=1, max_attempts=2, key="backoff", backoff_seconds=0.25
-        )
+        graph = _flaky_graph(fail_times=1, max_attempts=2, key="backoff", backoff_seconds=0.25)
         started = time.perf_counter()
         outcome = await execute_graph(graph, {})
         elapsed = time.perf_counter() - started
@@ -286,9 +284,7 @@ class TestFailurePropagation:
         assert outcome.output == {"degraded": True}
 
     async def test_error_category_is_recorded_on_the_node(self):
-        graph = _flaky_graph(
-            fail_times=99, max_attempts=1, key="category", error="provider"
-        )
+        graph = _flaky_graph(fail_times=99, max_attempts=1, key="category", error="provider")
         outcome = await execute_graph(graph, {})
         record = next(r for r in outcome.node_records if r["node_id"] == "flaky")
         assert record["error_category"] == "provider"

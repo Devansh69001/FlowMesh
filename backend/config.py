@@ -65,8 +65,7 @@ class Settings(BaseSettings):
     # Comma separated host allowlist.  A request to any host that is not on
     # this list is rejected before a socket is opened.
     http_allowlist: str = (
-        "httpbin.org,api.github.com,jsonplaceholder.typicode.com,"
-        "api.openai.com,localhost,127.0.0.1"
+        "httpbin.org,api.github.com,jsonplaceholder.typicode.com,api.openai.com,localhost,127.0.0.1"
     )
     # Private / loopback / link-local addresses are blocked by default to
     # prevent SSRF against internal infrastructure.

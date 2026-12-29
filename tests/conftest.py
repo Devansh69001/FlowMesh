@@ -32,14 +32,14 @@ _TEST_DB_PATH = _TEST_DB_DIR / f"test-{uuid.uuid4().hex}.db"
 _OVERRIDE_DB_URL = os.environ.get("FLOWMESH_TEST_DATABASE_URL", "").strip()
 USING_SQLITE = not _OVERRIDE_DB_URL.startswith("postgresql")
 
-os.environ["DATABASE_URL"] = (
-    _OVERRIDE_DB_URL or f"sqlite+aiosqlite:///{_TEST_DB_PATH.as_posix()}"
-)
+os.environ["DATABASE_URL"] = _OVERRIDE_DB_URL or f"sqlite+aiosqlite:///{_TEST_DB_PATH.as_posix()}"
 os.environ["LLM_PROVIDER"] = "mock"
 os.environ["LLM_MODEL"] = "mock-small"
 os.environ["ENVIRONMENT"] = "test"
 os.environ["SECRET_ALLOWLIST"] = "DEMO_API_TOKEN,OPENAI_API_KEY"
-os.environ["HTTP_ALLOWLIST"] = "httpbin.org,api.github.com,jsonplaceholder.typicode.com,localhost,127.0.0.1"
+os.environ["HTTP_ALLOWLIST"] = (
+    "httpbin.org,api.github.com,jsonplaceholder.typicode.com,localhost,127.0.0.1"
+)
 os.environ.setdefault("DEMO_API_TOKEN", "test-token-value-not-real")
 
 import httpx  # noqa: E402
@@ -112,9 +112,7 @@ async def client(db_session) -> AsyncGenerator[httpx.AsyncClient, None]:
 
     app.dependency_overrides[get_session] = override_get_session
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(
-        transport=transport, base_url="http://testserver"
-    ) as http_client:
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as http_client:
         yield http_client
     await _drain_background_tasks()
     app.dependency_overrides.clear()

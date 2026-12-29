@@ -131,9 +131,7 @@ async def run_reliability_case(path: Path) -> CaseResult:
             expected=expect,
             observed=observed,
             duration_ms=int((time.perf_counter() - started) * 1000),
-            failure_reason=(
-                "graph failed validation: " + ", ".join(observed["validation_codes"])
-            ),
+            failure_reason=("graph failed validation: " + ", ".join(observed["validation_codes"])),
         )
 
     # -- cases that must execute ------------------------------------------
@@ -144,9 +142,7 @@ async def run_reliability_case(path: Path) -> CaseResult:
     observed.update(
         {
             "status": str(outcome.status),
-            "error_category": (
-                str(outcome.error_category) if outcome.error_category else None
-            ),
+            "error_category": (str(outcome.error_category) if outcome.error_category else None),
             "failed_node_id": outcome.failed_node_id,
             "error": outcome.error,
             "duration_ms": outcome.duration_ms,
@@ -160,18 +156,13 @@ async def run_reliability_case(path: Path) -> CaseResult:
     reasons: list[str] = []
     if "status" in expect and observed["status"] != expect["status"]:
         reasons.append(f"status {observed['status']} != expected {expect['status']}")
-    if (
-        "error_category" in expect
-        and observed["error_category"] != expect["error_category"]
-    ):
+    if "error_category" in expect and observed["error_category"] != expect["error_category"]:
         reasons.append(
-            f"error_category {observed['error_category']} != "
-            f"expected {expect['error_category']}"
+            f"error_category {observed['error_category']} != expected {expect['error_category']}"
         )
     if "failed_node_id" in expect and observed["failed_node_id"] != expect["failed_node_id"]:
         reasons.append(
-            f"failed_node_id {observed['failed_node_id']} != "
-            f"expected {expect['failed_node_id']}"
+            f"failed_node_id {observed['failed_node_id']} != expected {expect['failed_node_id']}"
         )
     for node_id, attempts in (expect.get("node_attempts") or {}).items():
         actual = observed["node_attempts"].get(node_id)
@@ -235,9 +226,7 @@ async def run_example_workflow(path: Path) -> CaseResult:
             "warning_codes": sorted({i.code for i in validation.warnings}),
             "status": str(outcome.status),
             "error": outcome.error,
-            "error_category": (
-                str(outcome.error_category) if outcome.error_category else None
-            ),
+            "error_category": (str(outcome.error_category) if outcome.error_category else None),
             "duration_ms": outcome.duration_ms,
             "node_status": {k: v["status"] for k, v in by_node.items()},
             "node_attempts": {k: v["attempts"] for k, v in by_node.items()},
@@ -291,9 +280,7 @@ def aggregate(results: list[CaseResult]) -> dict[str, Any]:
                 node_cancelled += 1
             node_category = record.get("error_category")
             if node_category:
-                failure_categories[node_category] = (
-                    failure_categories.get(node_category, 0) + 1
-                )
+                failure_categories[node_category] = failure_categories.get(node_category, 0) + 1
 
     node_executed = node_completed + node_failed
     latencies_sorted = sorted(latencies)
@@ -302,9 +289,7 @@ def aggregate(results: list[CaseResult]) -> dict[str, Any]:
         "cases_total": len(results),
         "cases_passed": sum(1 for r in results if r.passed),
         "cases_failed": sum(1 for r in results if not r.passed),
-        "case_pass_rate": (
-            sum(1 for r in results if r.passed) / len(results) if results else None
-        ),
+        "case_pass_rate": (sum(1 for r in results if r.passed) / len(results) if results else None),
         "workflows_executed": len(executed),
         "workflow_completed": statuses.count("COMPLETED"),
         "workflow_failed": statuses.count("FAILED"),
@@ -318,9 +303,7 @@ def aggregate(results: list[CaseResult]) -> dict[str, Any]:
         "nodes_failed": node_failed,
         "nodes_skipped": node_skipped,
         "nodes_cancelled": node_cancelled,
-        "node_success_rate": (
-            node_completed / node_executed if node_executed else None
-        ),
+        "node_success_rate": (node_completed / node_executed if node_executed else None),
         "total_attempts": total_attempts,
         "nodes_with_retries": nodes_with_retries,
         "retry_frequency": (
@@ -328,9 +311,7 @@ def aggregate(results: list[CaseResult]) -> dict[str, Any]:
         ),
         "latency_ms": {
             "min": latencies_sorted[0] if latencies_sorted else None,
-            "median": (
-                int(statistics.median(latencies_sorted)) if latencies_sorted else None
-            ),
+            "median": (int(statistics.median(latencies_sorted)) if latencies_sorted else None),
             "p95": _percentile(latencies_sorted, 0.95),
             "max": latencies_sorted[-1] if latencies_sorted else None,
         },
@@ -418,9 +399,18 @@ def render_markdown(report: dict[str, Any]) -> str:
     else:
         lines.append("_No failures recorded._")
 
-    for suite_key, title in (("reliability", "Reliability cases"), ("examples", "Example workflows")):
+    for suite_key, title in (
+        ("reliability", "Reliability cases"),
+        ("examples", "Example workflows"),
+    ):
         suite = report[suite_key]
-        lines += ["", f"## {title}", "", "| Case | Result | Observed | Notes |", "| --- | --- | --- | --- |"]
+        lines += [
+            "",
+            f"## {title}",
+            "",
+            "| Case | Result | Observed | Notes |",
+            "| --- | --- | --- | --- |",
+        ]
         for case in suite["cases"]:
             observed = case["observed"]
             detail = observed.get("status") or (

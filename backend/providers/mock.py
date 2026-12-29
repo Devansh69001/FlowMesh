@@ -32,9 +32,37 @@ from backend.providers.base import (
 )
 
 _STOPWORDS = {
-    "the", "a", "an", "and", "or", "but", "of", "to", "in", "on", "for",
-    "with", "is", "are", "was", "were", "be", "been", "it", "this", "that",
-    "as", "at", "by", "from", "we", "i", "you", "they", "he", "she",
+    "the",
+    "a",
+    "an",
+    "and",
+    "or",
+    "but",
+    "of",
+    "to",
+    "in",
+    "on",
+    "for",
+    "with",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "it",
+    "this",
+    "that",
+    "as",
+    "at",
+    "by",
+    "from",
+    "we",
+    "i",
+    "you",
+    "they",
+    "he",
+    "she",
 }
 
 
@@ -48,9 +76,7 @@ class MockProvider(LLMProvider):
     #: needs.
     _attempt_counters: dict[str, int] = {}
 
-    def __init__(
-        self, *, model: str = "mock-small", base_url: str = "", api_key: str = ""
-    ) -> None:
+    def __init__(self, *, model: str = "mock-small", base_url: str = "", api_key: str = "") -> None:
         super().__init__(model=model, base_url=base_url, api_key=api_key)
 
     @classmethod
@@ -74,8 +100,7 @@ class MockProvider(LLMProvider):
             if seen <= fail_times:
                 kind = str(simulate.get("error", "network"))
                 message = (
-                    f"simulated {kind} failure (attempt {seen} of "
-                    f"{fail_times} scripted failures)"
+                    f"simulated {kind} failure (attempt {seen} of {fail_times} scripted failures)"
                 )
                 if kind == "provider":
                     raise ProviderError(message, details={"simulated": True})
@@ -84,9 +109,7 @@ class MockProvider(LLMProvider):
         scripted = request.extra.get("mock_response")
         if scripted is not None:
             text = (
-                scripted
-                if isinstance(scripted, str)
-                else json.dumps(scripted, ensure_ascii=False)
+                scripted if isinstance(scripted, str) else json.dumps(scripted, ensure_ascii=False)
             )
         elif request.response_format == "json":
             text = json.dumps(self._synthesise_json(request), ensure_ascii=False)
@@ -180,9 +203,7 @@ class MockProvider(LLMProvider):
             "simulated": True,
         }
 
-    def _value_for_key(
-        self, key: str, text: str, keywords: list[str], digest: int
-    ) -> Any:
+    def _value_for_key(self, key: str, text: str, keywords: list[str], digest: int) -> Any:
         lowered = key.lower()
         if "confidence" in lowered or "score" in lowered:
             return round(0.60 + (digest % 40) / 100.0, 2)
@@ -192,8 +213,9 @@ class MockProvider(LLMProvider):
             return ["billing", "technical", "account", "other"][digest % 4]
         if "sentiment" in lowered:
             return ["negative", "neutral", "positive"][digest % 3]
-        if lowered.endswith("s") and ("keyword" in lowered or "topic" in lowered
-                                      or "tag" in lowered or "item" in lowered):
+        if lowered.endswith("s") and (
+            "keyword" in lowered or "topic" in lowered or "tag" in lowered or "item" in lowered
+        ):
             return keywords
         if "email" in lowered:
             match = re.search(r"[\w.\-+]+@[\w\-]+\.[\w.\-]+", text)
