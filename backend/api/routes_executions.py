@@ -53,9 +53,7 @@ async def get_execution(
     return ExecutionRead.model_validate(execution)
 
 
-@router.get(
-    "/executions/{execution_id}/log", response_model=list[NodeExecutionRead]
-)
+@router.get("/executions/{execution_id}/log", response_model=list[NodeExecutionRead])
 async def execution_log(
     execution_id: str, session: AsyncSession = Depends(get_session)
 ) -> list[NodeExecutionRead]:
@@ -71,9 +69,7 @@ async def execution_log(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"execution '{execution_id}' not found",
         ) from exc
-    return [
-        NodeExecutionRead.model_validate(row) for row in execution.node_executions
-    ]
+    return [NodeExecutionRead.model_validate(row) for row in execution.node_executions]
 
 
 @router.post("/executions/{execution_id}/cancel", response_model=ExecutionRead)

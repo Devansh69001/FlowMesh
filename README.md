@@ -343,8 +343,9 @@ everywhere — never presented as billing data.
 
 ```bash
 pytest -q                # 242 tests
-ruff check .
-cd frontend && npx tsc --noEmit && npm run build
+ruff check .             # lint
+ruff format --check .    # formatting (a blocking gate in CI)
+cd frontend && npx tsc --noEmit && npm run lint && npm run build
 
 # the same suite against PostgreSQL
 FLOWMESH_TEST_DATABASE_URL=postgresql+psycopg://user@localhost:5432/flowmesh pytest -q

@@ -10,7 +10,7 @@ dependencies = [
     "uvicorn[standard]>=0.27",
     "pydantic>=2.6",
     "pydantic-settings>=2.2",
-    "sqlalchemy>=2.0.29",
+    "sqlalchemy[asyncio]>=2.0.29",
     "alembic>=1.13",
     "psycopg[binary]>=3.1",
     "aiosqlite>=0.20",
@@ -22,7 +22,7 @@ dependencies = [
 dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
-    "ruff>=0.4",
+    "ruff>=0.16,<0.17",
 ]
 
 [build-system]
@@ -33,6 +33,11 @@ build-backend = "setuptools.build_meta"
 packages = ["backend", "evaluation"]
 
 [tool.pytest.ini_options]
+# The repo is run from a checkout rather than installed, so put the root on
+# sys.path. Without this `pytest` (the console script) cannot import
+# `backend`; only `python -m pytest` happens to work, because that form
+# prepends the CWD itself.
+pythonpath = ["."]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"

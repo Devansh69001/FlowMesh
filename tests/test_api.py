@@ -65,9 +65,7 @@ class TestWorkflowCRUD:
         assert listed.json()["total"] == 1
         assert listed.json()["items"][0]["node_count"] == 3
 
-        renamed = await client.put(
-            f"/api/v1/workflows/{workflow_id}", json={"name": "Renamed"}
-        )
+        renamed = await client.put(f"/api/v1/workflows/{workflow_id}", json={"name": "Renamed"})
         assert renamed.status_code == 200
         # A rename is not a graph change, so the version must not move.
         assert renamed.json()["version"] == 1
@@ -75,9 +73,7 @@ class TestWorkflowCRUD:
 
         new_graph = linear_graph().model_dump(mode="json")
         new_graph["nodes"][1]["config"]["prompt"] = "A different prompt"
-        bumped = await client.put(
-            f"/api/v1/workflows/{workflow_id}", json={"graph": new_graph}
-        )
+        bumped = await client.put(f"/api/v1/workflows/{workflow_id}", json={"graph": new_graph})
         assert bumped.json()["version"] == 2
 
         deleted = await client.delete(f"/api/v1/workflows/{workflow_id}")
@@ -86,9 +82,7 @@ class TestWorkflowCRUD:
 
     async def test_missing_workflow_returns_404(self, client):
         assert (await client.get("/api/v1/workflows/does-not-exist")).status_code == 404
-        assert (
-            await client.delete("/api/v1/workflows/does-not-exist")
-        ).status_code == 404
+        assert (await client.delete("/api/v1/workflows/does-not-exist")).status_code == 404
 
     async def test_invalid_graph_is_rejected_on_create(self, client):
         payload = {
@@ -178,9 +172,7 @@ class TestExecution:
         assert by_node["model"]["finished_at"] is not None
         assert by_node["model"]["duration_ms"] is not None
 
-    async def test_execution_is_persisted_and_listable(
-        self, client, sample_workflow_payload
-    ):
+    async def test_execution_is_persisted_and_listable(self, client, sample_workflow_payload):
         workflow = await create_workflow(client, sample_workflow_payload)
         await client.post(
             f"/api/v1/workflows/{workflow['id']}/execute",
@@ -191,9 +183,7 @@ class TestExecution:
         assert listed.status_code == 200
         assert len(listed.json()) == 1
 
-        filtered = await client.get(
-            "/api/v1/executions", params={"status": "COMPLETED"}
-        )
+        filtered = await client.get("/api/v1/executions", params={"status": "COMPLETED"})
         assert len(filtered.json()) == 1
         empty = await client.get("/api/v1/executions", params={"status": "FAILED"})
         assert empty.json() == []
@@ -206,9 +196,7 @@ class TestExecution:
             },
             retry={"max_attempts": 1},
         ).model_dump(mode="json")
-        workflow = await create_workflow(
-            client, {"name": "Failing", "graph": graph}
-        )
+        workflow = await create_workflow(client, {"name": "Failing", "graph": graph})
 
         response = await client.post(
             f"/api/v1/workflows/{workflow['id']}/execute",
@@ -344,9 +332,7 @@ class TestMetrics:
 class TestShippedWorkflows:
     """The example JSON files must stay valid and runnable."""
 
-    @pytest.mark.parametrize(
-        "path", sorted(WORKFLOW_DIR.glob("*.json")), ids=lambda p: p.stem
-    )
+    @pytest.mark.parametrize("path", sorted(WORKFLOW_DIR.glob("*.json")), ids=lambda p: p.stem)
     async def test_example_workflow_validates(self, client, path):
         document = json.loads(path.read_text(encoding="utf-8"))
         response = await client.post(

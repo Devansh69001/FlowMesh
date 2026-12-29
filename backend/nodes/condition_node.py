@@ -116,24 +116,19 @@ class ConditionNode(NodeHandler):
 
         match = config.get("match", "all")
         if match not in ("all", "any"):
-            issues.append(
-                issue("invalid_config", "match must be 'all' or 'any'", path="match")
-            )
+            issues.append(issue("invalid_config", "match must be 'all' or 'any'", path="match"))
 
         for index, rule in enumerate(rules):
             path = f"rules[{index}]"
             if not isinstance(rule, dict):
-                issues.append(
-                    issue("invalid_config", "each rule must be an object", path=path)
-                )
+                issues.append(issue("invalid_config", "each rule must be an object", path=path))
                 continue
             operator = rule.get("operator")
             if operator not in OPERATORS:
                 issues.append(
                     issue(
                         "invalid_operator",
-                        f"unsupported operator '{operator}'; expected one of "
-                        f"{list(OPERATORS)}",
+                        f"unsupported operator '{operator}'; expected one of {list(OPERATORS)}",
                         path=f"{path}.operator",
                     )
                 )
@@ -174,9 +169,7 @@ class ConditionNode(NodeHandler):
                 raise NodeConfigurationError("condition expression is empty")
             resolver = context.resolver()
             result = bool(SafeExpression(expression).evaluate(resolver.variables()))
-            details: list[dict[str, Any]] = [
-                {"expression": expression, "result": result}
-            ]
+            details: list[dict[str, Any]] = [{"expression": expression, "result": result}]
         else:
             rules = config.get("rules") or []
             if not rules:
@@ -293,9 +286,7 @@ def _as_number(value: Any) -> float:
         try:
             return float(value.strip())
         except ValueError as exc:
-            raise TransformError(
-                f"cannot compare '{value}' numerically"
-            ) from exc
+            raise TransformError(f"cannot compare '{value}' numerically") from exc
     raise TransformError(f"cannot compare {type(value).__name__} numerically")
 
 

@@ -76,15 +76,11 @@ class InputNode(NodeHandler):
         for index, spec in enumerate(fields):
             path = f"fields[{index}]"
             if not isinstance(spec, dict):
-                issues.append(
-                    issue("invalid_config", "each field must be an object", path=path)
-                )
+                issues.append(issue("invalid_config", "each field must be an object", path=path))
                 continue
             name = spec.get("name")
             if not isinstance(name, str) or not name.strip():
-                issues.append(
-                    issue("invalid_config", "field 'name' is required", path=path)
-                )
+                issues.append(issue("invalid_config", "field 'name' is required", path=path))
                 continue
             if name in seen:
                 issues.append(
@@ -156,15 +152,10 @@ class InputNode(NodeHandler):
                 problems.append(f"field '{name}' must be a {declared}, got boolean")
                 continue
             if not isinstance(value, expected):
-                problems.append(
-                    f"field '{name}' must be a {declared}, got "
-                    f"{type(value).__name__}"
-                )
+                problems.append(f"field '{name}' must be a {declared}, got {type(value).__name__}")
 
         if config.get("strict"):
-            declared_names = {
-                spec.get("name") for spec in fields if isinstance(spec, dict)
-            }
+            declared_names = {spec.get("name") for spec in fields if isinstance(spec, dict)}
             for key in result:
                 if key not in declared_names:
                     problems.append(f"unexpected field '{key}' (strict mode)")

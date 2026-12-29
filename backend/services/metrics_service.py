@@ -33,17 +33,11 @@ async def dashboard_metrics(
         (await session.execute(select(func.count()).select_from(Workflow))).scalar_one()
     )
     executions_total = int(
-        (
-            await session.execute(select(func.count()).select_from(Execution))
-        ).scalar_one()
+        (await session.execute(select(func.count()).select_from(Execution))).scalar_one()
     )
 
     executions = list(
-        (
-            await session.execute(
-                select(Execution).where(Execution.created_at >= cutoff)
-            )
-        )
+        (await session.execute(select(Execution).where(Execution.created_at >= cutoff)))
         .scalars()
         .all()
     )
@@ -62,15 +56,11 @@ async def dashboard_metrics(
     success_rate = completed / finished if finished else None
     failure_rate = failed / finished if finished else None
 
-    durations = sorted(
-        e.duration_ms for e in executions if e.duration_ms is not None
-    )
+    durations = sorted(e.duration_ms for e in executions if e.duration_ms is not None)
     avg_duration = sum(durations) / len(durations) if durations else None
     p95_duration = _percentile(durations, 0.95)
 
-    failure_categories = Counter(
-        e.error_category for e in executions if e.error_category
-    )
+    failure_categories = Counter(e.error_category for e in executions if e.error_category)
 
     execution_ids = [e.id for e in executions]
     node_rows: list[NodeExecution] = []
@@ -78,9 +68,7 @@ async def dashboard_metrics(
         node_rows = list(
             (
                 await session.execute(
-                    select(NodeExecution).where(
-                        NodeExecution.execution_id.in_(execution_ids)
-                    )
+                    select(NodeExecution).where(NodeExecution.execution_id.in_(execution_ids))
                 )
             )
             .scalars()
@@ -95,9 +83,7 @@ async def dashboard_metrics(
     total_attempts = sum(r.attempts for r in node_rows if r.attempts)
     nodes_retried = sum(1 for r in node_rows if (r.attempts or 0) > 1)
     # Retries beyond the first attempt, per executed node.
-    retry_rate = (
-        (total_attempts - node_executed) / node_executed if node_executed else None
-    )
+    retry_rate = (total_attempts - node_executed) / node_executed if node_executed else None
 
     workflow_by_execution = {e.id: e.workflow_id for e in executions}
     failures: dict[tuple[str, str], dict[str, Any]] = defaultdict(
@@ -132,9 +118,7 @@ async def dashboard_metrics(
     by_day: dict[str, dict[str, int]] = {}
     for execution in executions:
         day = execution.created_at.date().isoformat()
-        bucket = by_day.setdefault(
-            day, {"date": day, "total": 0, "completed": 0, "failed": 0}
-        )
+        bucket = by_day.setdefault(day, {"date": day, "total": 0, "completed": 0, "failed": 0})
         bucket["total"] += 1
         if execution.status == str(ExecutionStatus.COMPLETED):
             bucket["completed"] += 1
@@ -144,9 +128,7 @@ async def dashboard_metrics(
     recent = list(
         (
             await session.execute(
-                select(Execution)
-                .order_by(Execution.created_at.desc())
-                .limit(recent_limit)
+                select(Execution).order_by(Execution.created_at.desc()).limit(recent_limit)
             )
         )
         .scalars()

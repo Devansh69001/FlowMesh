@@ -60,8 +60,7 @@ class JSONTransformNode(NodeHandler):
         "schema": {
             "type": "object",
             "description": (
-                "Per-field rules: {type, required, enum, min, max, min_length, "
-                "max_length}."
+                "Per-field rules: {type, required, enum, min, max, min_length, max_length}."
             ),
         },
         "on_invalid": {
@@ -81,23 +80,18 @@ class JSONTransformNode(NodeHandler):
             issues.append(
                 issue(
                     "empty_transform",
-                    "a transform needs at least one of: "
-                    f"{', '.join(operations)}",
+                    f"a transform needs at least one of: {', '.join(operations)}",
                 )
             )
 
         for key in ("mapping", "rename", "defaults", "schema"):
             value = config.get(key)
             if value is not None and not isinstance(value, dict):
-                issues.append(
-                    issue("invalid_config", f"'{key}' must be an object", path=key)
-                )
+                issues.append(issue("invalid_config", f"'{key}' must be an object", path=key))
         for key in ("pick", "omit"):
             value = config.get(key)
             if value is not None and not isinstance(value, list):
-                issues.append(
-                    issue("invalid_config", f"'{key}' must be a list", path=key)
-                )
+                issues.append(issue("invalid_config", f"'{key}' must be a list", path=key))
 
         schema = config.get("schema")
         if isinstance(schema, dict):
@@ -158,8 +152,7 @@ class JSONTransformNode(NodeHandler):
         if not isinstance(result, dict):
             if config.get("pick") or config.get("omit") or config.get("rename"):
                 raise TransformError(
-                    "pick / omit / rename need an object to work on, got "
-                    f"{type(result).__name__}"
+                    f"pick / omit / rename need an object to work on, got {type(result).__name__}"
                 )
             return NodeResult(output=result)
 
@@ -194,8 +187,7 @@ class JSONTransformNode(NodeHandler):
                     result["_errors"] = errors
                 else:
                     raise TransformError(
-                        "transformed payload failed validation: "
-                        + "; ".join(errors),
+                        "transformed payload failed validation: " + "; ".join(errors),
                         details={"errors": errors},
                     )
             elif config.get("on_invalid") == "annotate":
@@ -206,9 +198,7 @@ class JSONTransformNode(NodeHandler):
         return NodeResult(output=result)
 
 
-def validate_against_schema(
-    payload: dict[str, Any], schema: dict[str, Any]
-) -> list[str]:
+def validate_against_schema(payload: dict[str, Any], schema: dict[str, Any]) -> list[str]:
     """Return a list of human-readable validation errors (empty when valid)."""
     errors: list[str] = []
 
@@ -231,17 +221,12 @@ def validate_against_schema(
                 errors.append(f"'{field_name}' must be a {declared}, got boolean")
                 continue
             if not isinstance(value, expected):
-                errors.append(
-                    f"'{field_name}' must be a {declared}, got "
-                    f"{type(value).__name__}"
-                )
+                errors.append(f"'{field_name}' must be a {declared}, got {type(value).__name__}")
                 continue
 
         enum = rule.get("enum")
         if isinstance(enum, list) and enum and value not in enum:
-            errors.append(
-                f"'{field_name}' must be one of {enum}, got {value!r}"
-            )
+            errors.append(f"'{field_name}' must be one of {enum}, got {value!r}")
 
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             minimum, maximum = rule.get("min"), rule.get("max")
@@ -253,12 +238,8 @@ def validate_against_schema(
         if isinstance(value, (str, list)):
             min_length, max_length = rule.get("min_length"), rule.get("max_length")
             if isinstance(min_length, int) and len(value) < min_length:
-                errors.append(
-                    f"'{field_name}' must have at least {min_length} item(s)/char(s)"
-                )
+                errors.append(f"'{field_name}' must have at least {min_length} item(s)/char(s)")
             if isinstance(max_length, int) and len(value) > max_length:
-                errors.append(
-                    f"'{field_name}' must have at most {max_length} item(s)/char(s)"
-                )
+                errors.append(f"'{field_name}' must have at most {max_length} item(s)/char(s)")
 
     return errors

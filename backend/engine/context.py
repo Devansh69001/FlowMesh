@@ -64,9 +64,7 @@ class NodeRecord:
             "duration_ms": self.duration_ms,
             "output_summary": self.output_summary,
             "error": self.error,
-            "error_category": (
-                str(self.error_category) if self.error_category else None
-            ),
+            "error_category": (str(self.error_category) if self.error_category else None),
             "token_usage": self.token_usage,
             "branch": self.branch,
             "logs": self.logs[-50:],

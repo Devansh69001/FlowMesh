@@ -53,13 +53,9 @@ class OllamaProvider(LLMProvider):
             async with httpx.AsyncClient(timeout=request.timeout_seconds) as client:
                 response = await client.post(f"{self.base_url}/api/chat", json=payload)
         except httpx.TimeoutException as exc:
-            raise NetworkError(
-                f"ollama timed out after {request.timeout_seconds}s"
-            ) from exc
+            raise NetworkError(f"ollama timed out after {request.timeout_seconds}s") from exc
         except httpx.HTTPError as exc:
-            raise NetworkError(
-                f"could not reach ollama at {self.base_url}: {exc}"
-            ) from exc
+            raise NetworkError(f"could not reach ollama at {self.base_url}: {exc}") from exc
 
         latency_ms = int((time.perf_counter() - started) * 1000)
 

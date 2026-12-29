@@ -92,9 +92,7 @@ class ExecutionOutcome:
             "status": str(self.status),
             "output": self.output,
             "error": self.error,
-            "error_category": (
-                str(self.error_category) if self.error_category else None
-            ),
+            "error_category": (str(self.error_category) if self.error_category else None),
             "failed_node_id": self.failed_node_id,
             "started_at": self.started_at.isoformat() if self.started_at else None,
             "finished_at": self.finished_at.isoformat() if self.finished_at else None,
@@ -143,9 +141,7 @@ class WorkflowExecutor:
                 started_at=started_at,
                 finished_at=utcnow(),
                 duration_ms=0,
-                metrics={
-                    "validation_errors": [i.model_dump() for i in validation.errors]
-                },
+                metrics={"validation_errors": [i.model_dump() for i in validation.errors]},
             )
 
         context = ExecutionContext(
@@ -325,9 +321,7 @@ class WorkflowExecutor:
             await self._execute_node(context, node)
 
     # -- node execution ---------------------------------------------------
-    async def _execute_node(
-        self, context: ExecutionContext, node: NodeDefinition
-    ) -> None:
+    async def _execute_node(self, context: ExecutionContext, node: NodeDefinition) -> None:
         record = context.records[node.id]
         handler = require_handler(node.type)
         inputs = NodeInput(
@@ -436,9 +430,7 @@ class WorkflowExecutor:
 
         if node.continue_on_error:
             # The node failed but the graph carries on with a null output.
-            context.log(
-                node.id, "continue_on_error is set; downstream nodes will still run"
-            )
+            context.log(node.id, "continue_on_error is set; downstream nodes will still run")
             context.record_output(node.id, None)
             self._resolve(node.id, branch=None, active=True)
             return
@@ -469,9 +461,7 @@ class WorkflowExecutor:
             else:
                 self._edge_state[edge.id] = edge.source_handle == branch
 
-    def _active_upstream(
-        self, context: ExecutionContext, node_id: str
-    ) -> dict[str, Any]:
+    def _active_upstream(self, context: ExecutionContext, node_id: str) -> dict[str, Any]:
         upstream: dict[str, Any] = {}
         for edge in self.analyzer.incoming[node_id]:
             if self._edge_state.get(edge.id) and edge.source in context.node_outputs:
@@ -519,12 +509,8 @@ class WorkflowExecutor:
             if record.token_usage:
                 llm_calls += 1
                 prompt_tokens += int(record.token_usage.get("prompt_tokens", 0))
-                completion_tokens += int(
-                    record.token_usage.get("completion_tokens", 0)
-                )
-                tokens_reported = tokens_reported and bool(
-                    record.token_usage.get("reported")
-                )
+                completion_tokens += int(record.token_usage.get("completion_tokens", 0))
+                tokens_reported = tokens_reported and bool(record.token_usage.get("reported"))
 
         completed = by_status.get(str(NodeStatus.COMPLETED), 0)
         failed = by_status.get(str(NodeStatus.FAILED), 0)
@@ -547,9 +533,7 @@ class WorkflowExecutor:
             },
         }
 
-    def _mark_unfinished(
-        self, context: ExecutionContext, status: NodeStatus, reason: str
-    ) -> None:
+    def _mark_unfinished(self, context: ExecutionContext, status: NodeStatus, reason: str) -> None:
         for record in context.records.values():
             if not record.status.is_terminal:
                 record.status = status
@@ -566,9 +550,7 @@ class WorkflowExecutor:
 def _duration_ms(record: NodeRecord) -> int:
     if not record.started_at or not record.finished_at:
         return 0
-    return max(
-        0, int((record.finished_at - record.started_at).total_seconds() * 1000)
-    )
+    return max(0, int((record.finished_at - record.started_at).total_seconds() * 1000))
 
 
 async def execute_graph(
@@ -581,6 +563,6 @@ async def execute_graph(
     """Convenience helper for tests, the CLI and the evaluation harness."""
     if not isinstance(graph, WorkflowGraph):
         raise WorkflowValidationError("execute_graph expects a WorkflowGraph")
-    return await WorkflowExecutor(
-        graph, execution_id=execution_id, workflow_id=workflow_id
-    ).run(trigger_input)
+    return await WorkflowExecutor(graph, execution_id=execution_id, workflow_id=workflow_id).run(
+        trigger_input
+    )

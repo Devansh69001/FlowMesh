@@ -59,7 +59,7 @@ def verify_startup_configuration() -> None:
             "API_KEYS to one or more secrets, or set ALLOW_UNAUTHENTICATED=true "
             "if authentication is genuinely handled by a proxy in front of "
             "this service. Generate a key with: "
-            "python -c \"import secrets; print(secrets.token_urlsafe(32))\""
+            'python -c "import secrets; print(secrets.token_urlsafe(32))"'
         )
 
     logger.warning(
@@ -96,8 +96,7 @@ def is_valid_key(candidate: str | None) -> bool:
 def is_public_path(path: str) -> bool:
     normalised = path.rstrip("/") or "/"
     return any(
-        normalised == public.rstrip("/") or path == public
-        for public in settings.public_path_set
+        normalised == public.rstrip("/") or path == public for public in settings.public_path_set
     )
 
 

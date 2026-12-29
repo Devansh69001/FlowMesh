@@ -23,9 +23,7 @@ class Workflow(Base):
     #: Bumped on every graph change so an execution can record which revision
     #: of the workflow it actually ran.
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        TimestampType, default=utcnow, nullable=False
-    )
+    created_at: Mapped[datetime] = mapped_column(TimestampType, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         TimestampType, default=utcnow, onupdate=utcnow, nullable=False
     )

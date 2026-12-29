@@ -81,8 +81,7 @@ class LogicNode(NodeHandler):
                 issues.append(
                     issue(
                         "too_many_expressions",
-                        f"a logic node may define at most {MAX_EXPRESSIONS} "
-                        "expressions",
+                        f"a logic node may define at most {MAX_EXPRESSIONS} expressions",
                         path="expressions",
                     )
                 )
@@ -124,18 +123,14 @@ class LogicNode(NodeHandler):
             compiled: dict[str, SafeExpression] = {}
             for name, source in expressions.items():
                 if not isinstance(source, str):
-                    raise NodeConfigurationError(
-                        f"expression '{name}' must be a string"
-                    )
+                    raise NodeConfigurationError(f"expression '{name}' must be a string")
                 compiled[str(name)] = SafeExpression(source)
 
             for name in _dependency_order(compiled):
                 try:
                     value = compiled[name].evaluate(variables)
                 except TransformError as exc:
-                    raise TransformError(
-                        f"expression '{name}' failed: {exc.message}"
-                    ) from exc
+                    raise TransformError(f"expression '{name}' failed: {exc.message}") from exc
                 results[name] = value
                 # Expressions can build on each other; _dependency_order has
                 # already guaranteed the ones we depend on are evaluated.

@@ -47,9 +47,7 @@ class WorkflowGraphAnalyzer:
         issues += self._check_nodes()
         issues += self._check_edges()
 
-        structural_error = any(
-            i.severity == ValidationSeverity.ERROR for i in issues
-        )
+        structural_error = any(i.severity == ValidationSeverity.ERROR for i in issues)
 
         cycles = self.find_cycles()
         if cycles and not self.graph.settings.allow_cycles:
@@ -169,8 +167,7 @@ class WorkflowGraphAnalyzer:
                         severity=ValidationSeverity.ERROR,
                         code="dangling_edge_source",
                         message=(
-                            f"edge '{edge.id}' references unknown source node "
-                            f"'{edge.source}'"
+                            f"edge '{edge.id}' references unknown source node '{edge.source}'"
                         ),
                         edge_id=edge.id,
                     )
@@ -181,8 +178,7 @@ class WorkflowGraphAnalyzer:
                         severity=ValidationSeverity.ERROR,
                         code="dangling_edge_target",
                         message=(
-                            f"edge '{edge.id}' references unknown target node "
-                            f"'{edge.target}'"
+                            f"edge '{edge.id}' references unknown target node '{edge.target}'"
                         ),
                         edge_id=edge.id,
                     )
@@ -218,9 +214,7 @@ class WorkflowGraphAnalyzer:
                 issues += self._check_handle(edge, source)
         return issues
 
-    def _check_handle(
-        self, edge: EdgeDefinition, source: NodeDefinition
-    ) -> list[ValidationIssue]:
+    def _check_handle(self, edge: EdgeDefinition, source: NodeDefinition) -> list[ValidationIssue]:
         if source.type == NodeType.CONDITION:
             if edge.source_handle not in CONDITION_HANDLES:
                 return [
@@ -282,8 +276,7 @@ class WorkflowGraphAnalyzer:
                     severity=ValidationSeverity.WARNING,
                     code="missing_output_node",
                     message=(
-                        "the workflow has no output node, so the run will produce "
-                        "no result payload"
+                        "the workflow has no output node, so the run will produce no result payload"
                     ),
                 )
             )
@@ -307,10 +300,7 @@ class WorkflowGraphAnalyzer:
                         node_id=node.id,
                     )
                 )
-            if (
-                node.type == NodeType.CONDITION
-                and len(self.outgoing[node.id]) > 0
-            ):
+            if node.type == NodeType.CONDITION and len(self.outgoing[node.id]) > 0:
                 handles = {e.source_handle for e in self.outgoing[node.id]}
                 missing = set(CONDITION_HANDLES) - handles
                 if missing:
@@ -335,8 +325,7 @@ class WorkflowGraphAnalyzer:
                         severity=ValidationSeverity.WARNING,
                         code="orphan_node",
                         message=(
-                            f"node '{node.id}' has no incoming edges and will never "
-                            "receive data"
+                            f"node '{node.id}' has no incoming edges and will never receive data"
                         ),
                         node_id=node.id,
                     )
@@ -390,8 +379,7 @@ class WorkflowGraphAnalyzer:
                 severity=ValidationSeverity.WARNING,
                 code="unreachable_node",
                 message=(
-                    f"node '{node_id}' is not reachable from the input node and "
-                    "will never execute"
+                    f"node '{node_id}' is not reachable from the input node and will never execute"
                 ),
                 node_id=node_id,
             )

@@ -43,9 +43,7 @@ async def seed(run_after: bool = False) -> int:
                 continue
 
             async with session_scope() as session:
-                existing, _ = await workflow_service.list_workflows(
-                    session, search=name, limit=1
-                )
+                existing, _ = await workflow_service.list_workflows(session, search=name, limit=1)
                 match = next((w for w in existing if w.name == name), None)
 
                 if match:
@@ -85,18 +83,12 @@ async def seed(run_after: bool = False) -> int:
                 sample = _sample_input(graph)
                 async with session_scope() as session:
                     workflow = await workflow_service.get_workflow(session, workflow_id)
-                    execution = await execution_service.create_execution(
-                        session, workflow, sample
-                    )
+                    execution = await execution_service.create_execution(session, workflow, sample)
                     execution_id = execution.id
 
-                outcome = await execution_service.run_execution(
-                    execution_id, graph_document
-                )
+                outcome = await execution_service.run_execution(execution_id, graph_document)
                 marker = "OK" if str(outcome.status) == "COMPLETED" else "FAIL"
-                print(
-                    f"       run -> {outcome.status} in {outcome.duration_ms} ms [{marker}]"
-                )
+                print(f"       run -> {outcome.status} in {outcome.duration_ms} ms [{marker}]")
                 if outcome.error:
                     print(f"       error: {outcome.error}")
                 if str(outcome.status) != "COMPLETED":

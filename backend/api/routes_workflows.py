@@ -115,9 +115,7 @@ async def update_workflow(
 
 
 @router.delete("/{workflow_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_workflow(
-    workflow_id: str, session: AsyncSession = Depends(get_session)
-) -> None:
+async def delete_workflow(workflow_id: str, session: AsyncSession = Depends(get_session)) -> None:
     try:
         await workflow_service.delete_workflow(session, workflow_id)
     except WorkflowNotFound as exc:
@@ -164,9 +162,7 @@ async def execute_workflow(
             },
         )
 
-    execution = await execution_service.create_execution(
-        session, workflow, payload.input
-    )
+    execution = await execution_service.create_execution(session, workflow, payload.input)
     graph_document = dict(workflow.graph)
 
     if payload.wait:

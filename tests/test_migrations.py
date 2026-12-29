@@ -52,9 +52,7 @@ class TestMigrations:
         try:
             tables = {
                 row[0]
-                for row in connection.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table'"
-                )
+                for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
             }
         finally:
             connection.close()
@@ -76,9 +74,7 @@ class TestMigrations:
             "models have drifted from the migrations - generate a revision "
             f"with 'alembic revision --autogenerate'.\n{result.stdout}\n{result.stderr}"
         )
-        assert "No new upgrade operations detected" in (
-            result.stdout + result.stderr
-        )
+        assert "No new upgrade operations detected" in (result.stdout + result.stderr)
 
     def test_downgrade_is_reversible(self, scratch_db):
         """A migration you cannot roll back is not a migration."""
@@ -94,9 +90,7 @@ class TestMigrations:
         try:
             tables = {
                 row[0]
-                for row in connection.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table'"
-                )
+                for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
             }
         finally:
             connection.close()
@@ -126,14 +120,9 @@ class TestSchemaPolicy:
         from backend.config import Settings
 
         assert (
-            Settings(
-                environment="production", auto_create_schema=True
-            ).should_create_schema
-            is True
+            Settings(environment="production", auto_create_schema=True).should_create_schema is True
         )
         assert (
-            Settings(
-                environment="development", auto_create_schema=False
-            ).should_create_schema
+            Settings(environment="development", auto_create_schema=False).should_create_schema
             is False
         )

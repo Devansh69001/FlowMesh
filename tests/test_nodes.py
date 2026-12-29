@@ -36,7 +36,9 @@ async def run_node(
         context.record_output(source_id, value)
     resolved = context.resolve_config(node)
     handler = get_handler(node_type)
-    return await handler.run(node, resolved, NodeInput(upstream=upstream or {}, trigger=trigger), context)
+    return await handler.run(
+        node, resolved, NodeInput(upstream=upstream or {}, trigger=trigger), context
+    )
 
 
 def validate_node(node_type: str, config: dict, **kwargs) -> list[str]:
@@ -177,17 +179,11 @@ class TestLLMNode:
         assert "missing_config" in validate_node("llm", {})
 
     def test_unknown_provider_is_rejected(self):
-        assert "invalid_provider" in validate_node(
-            "llm", {"prompt": "x", "provider": "acme-ai"}
-        )
+        assert "invalid_provider" in validate_node("llm", {"prompt": "x", "provider": "acme-ai"})
 
     def test_out_of_range_parameters_are_rejected(self):
-        assert "invalid_config" in validate_node(
-            "llm", {"prompt": "x", "temperature": 9}
-        )
-        assert "invalid_config" in validate_node(
-            "llm", {"prompt": "x", "max_tokens": 0}
-        )
+        assert "invalid_config" in validate_node("llm", {"prompt": "x", "temperature": 9})
+        assert "invalid_config" in validate_node("llm", {"prompt": "x", "max_tokens": 0})
 
     @pytest.mark.parametrize(
         "raw",
@@ -261,12 +257,8 @@ class TestTransformNode:
             "age": {"type": "integer", "min": 0, "max": 130},
             "tier": {"type": "string", "enum": ["free", "pro"]},
         }
-        assert validate_against_schema(
-            {"name": "Ada", "age": 36, "tier": "pro"}, schema
-        ) == []
-        errors = validate_against_schema(
-            {"name": "A", "age": 200, "tier": "enterprise"}, schema
-        )
+        assert validate_against_schema({"name": "Ada", "age": 36, "tier": "pro"}, schema) == []
+        errors = validate_against_schema({"name": "A", "age": 200, "tier": "enterprise"}, schema)
         assert len(errors) == 3
 
     def test_missing_optional_field_is_not_an_error(self):
@@ -324,12 +316,8 @@ class TestConditionNode:
             {"left": 1, "operator": "eq", "right": 1},
             {"left": 1, "operator": "eq", "right": 2},
         ]
-        all_result = await run_node(
-            "condition", {"mode": "rules", "match": "all", "rules": rules}
-        )
-        any_result = await run_node(
-            "condition", {"mode": "rules", "match": "any", "rules": rules}
-        )
+        all_result = await run_node("condition", {"mode": "rules", "match": "all", "rules": rules})
+        any_result = await run_node("condition", {"mode": "rules", "match": "any", "rules": rules})
         assert all_result.output["result"] is False
         assert any_result.output["result"] is True
 
@@ -348,9 +336,7 @@ class TestConditionNode:
         )
 
     def test_empty_rules_are_rejected(self):
-        assert "missing_config" in validate_node(
-            "condition", {"mode": "rules", "rules": []}
-        )
+        assert "missing_config" in validate_node("condition", {"mode": "rules", "rules": []})
 
     def test_dangerous_expression_is_rejected_at_validation_time(self):
         assert "invalid_expression" in validate_node(
@@ -390,7 +376,7 @@ class TestLogicNode:
             "logic",
             {
                 "expressions": {
-                    "total": "subtotal + tax",       # depends on both below
+                    "total": "subtotal + tax",  # depends on both below
                     "tax": "round(subtotal * 0.2, 2)",
                     "subtotal": "input['price'] * input['qty']",
                 }
@@ -441,9 +427,7 @@ class TestOutputNode:
         assert result.output == {"status": "ok", "id": "abc"}
 
     async def test_label_wraps_the_payload(self):
-        result = await run_node(
-            "output", {"label": "accepted", "value": "done"}
-        )
+        result = await run_node("output", {"label": "accepted", "value": "done"})
         assert result.output == {"label": "accepted", "payload": "done"}
 
     async def test_bare_output_passes_upstream_through(self):
@@ -488,9 +472,7 @@ class TestHTTPNodeValidation:
 
 class TestTemplating:
     def test_whole_string_reference_preserves_type(self):
-        resolver = ReferenceResolver(
-            trigger_input={"n": 42, "obj": {"a": 1}}, node_outputs={}
-        )
+        resolver = ReferenceResolver(trigger_input={"n": 42, "obj": {"a": 1}}, node_outputs={})
         assert resolver.resolve("{{ input.n }}") == 42
         assert resolver.resolve("{{ input.obj }}") == {"a": 1}
 
@@ -499,16 +481,12 @@ class TestTemplating:
         assert resolver.resolve("value: {{ input.n }}!") == "value: 42!"
 
     def test_node_output_shorthand(self):
-        resolver = ReferenceResolver(
-            trigger_input={}, node_outputs={"a": {"text": "hi"}}
-        )
+        resolver = ReferenceResolver(trigger_input={}, node_outputs={"a": {"text": "hi"}})
         assert resolver.resolve("{{ nodes.a.output.text }}") == "hi"
         assert resolver.resolve("{{ nodes.a.text }}") == "hi"
 
     def test_list_index_access(self):
-        resolver = ReferenceResolver(
-            trigger_input={"items": [{"v": 1}, {"v": 2}]}, node_outputs={}
-        )
+        resolver = ReferenceResolver(trigger_input={"items": [{"v": 1}, {"v": 2}]}, node_outputs={})
         assert resolver.resolve("{{ input.items[1].v }}") == 2
 
     def test_missing_key_raises_with_a_helpful_message(self):

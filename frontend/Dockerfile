@@ -20,8 +20,13 @@ RUN npm run build
 
 FROM node:22-alpine AS runner
 WORKDIR /app
+# Next's standalone server binds to $HOSTNAME, and Docker sets HOSTNAME to
+# the container id in every container -- so without this the server binds to
+# a single interface and nothing on localhost (a healthcheck, a sidecar) can
+# reach it. Pin it, as Next's own deployment guidance does.
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
+    HOSTNAME=0.0.0.0 \
     PORT=3000
 
 RUN addgroup -g 10001 -S nodejs && adduser -S nextjs -u 10001

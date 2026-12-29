@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T18:56:09.485828+00:00",
+  "generated_at": "2026-12-29T04:31:06.273969+00:00",
   "summary": {
     "cases_total": 12,
     "cases_passed": 12,
@@ -20,9 +20,9 @@
     "retry_frequency": 0.08108108108108109,
     "latency_ms": {
       "min": 0,
-      "median": 54,
-      "p95": 1397,
-      "max": 1397
+      "median": 53,
+      "p95": 1623,
+      "max": 1623
     },
     "failure_categories": {
       "provider": 2,
@@ -50,7 +50,7 @@
           ],
           "warning_codes": []
         },
-        "duration_ms": 1,
+        "duration_ms": 4,
         "failure_reason": null
       },
       {
@@ -73,7 +73,7 @@
           "error_category": null,
           "failed_node_id": null,
           "error": null,
-          "duration_ms": 1,
+          "duration_ms": 0,
           "node_attempts": {
             "trigger": 1,
             "gate": 1,
@@ -110,7 +110,7 @@
             "payload": "low"
           }
         },
-        "duration_ms": 2,
+        "duration_ms": 0,
         "failure_reason": null
       },
       {
@@ -179,7 +179,7 @@
           "error_category": "provider",
           "failed_node_id": "always_fails",
           "error": "node 'always_fails' failed: simulated provider failure (attempt 2 of 99 scripted failures)",
-          "duration_ms": 54,
+          "duration_ms": 53,
           "node_attempts": {
             "trigger": 1,
             "always_fails": 2,
@@ -212,7 +212,7 @@
           },
           "output": null
         },
-        "duration_ms": 54,
+        "duration_ms": 53,
         "failure_reason": null
       },
       {
@@ -234,7 +234,7 @@
           "error_category": null,
           "failed_node_id": null,
           "error": null,
-          "duration_ms": 171,
+          "duration_ms": 174,
           "node_attempts": {
             "trigger": 1,
             "flaky": 3,
@@ -268,7 +268,7 @@
             "payload": "[mock:mock-small] Summary: anything\nKey topics: anything.\nSource length: 8 characters across 1 sentence(s)."
           }
         },
-        "duration_ms": 172,
+        "duration_ms": 174,
         "failure_reason": null
       },
       {
@@ -326,7 +326,7 @@
             }
           }
         },
-        "duration_ms": 1,
+        "duration_ms": 3,
         "failure_reason": null
       },
       {
@@ -346,7 +346,7 @@
           "error_category": "timeout",
           "failed_node_id": "slow",
           "error": "node 'slow' failed: node 'slow' exceeded its 0.5s timeout",
-          "duration_ms": 511,
+          "duration_ms": 512,
           "node_attempts": {
             "trigger": 1,
             "slow": 1,
@@ -379,7 +379,7 @@
           },
           "output": null
         },
-        "duration_ms": 511,
+        "duration_ms": 513,
         "failure_reason": null
       }
     ],
@@ -403,9 +403,9 @@
       "retry_frequency": 0.21428571428571427,
       "latency_ms": {
         "min": 0,
-        "median": 54,
-        "p95": 511,
-        "max": 511
+        "median": 53,
+        "p95": 512,
+        "max": 512
       },
       "failure_categories": {
         "provider": 2,
@@ -430,7 +430,7 @@
           "status": "COMPLETED",
           "error": null,
           "error_category": null,
-          "duration_ms": 2,
+          "duration_ms": 3,
           "node_status": {
             "document": "COMPLETED",
             "extract": "COMPLETED",
@@ -485,7 +485,7 @@
             }
           }
         },
-        "duration_ms": 3,
+        "duration_ms": 4,
         "failure_reason": null
       },
       {
@@ -502,7 +502,7 @@
           "status": "COMPLETED",
           "error": null,
           "error_category": null,
-          "duration_ms": 1397,
+          "duration_ms": 1623,
           "node_status": {
             "lead": "COMPLETED",
             "profile_lookup": "COMPLETED",
@@ -553,7 +553,7 @@
             }
           }
         },
-        "duration_ms": 1398,
+        "duration_ms": 1625,
         "failure_reason": null
       },
       {
@@ -570,7 +570,7 @@
           "status": "COMPLETED",
           "error": null,
           "error_category": null,
-          "duration_ms": 833,
+          "duration_ms": 340,
           "node_status": {
             "trigger": "COMPLETED",
             "fetch_sources": "COMPLETED",
@@ -621,7 +621,7 @@
             }
           }
         },
-        "duration_ms": 835,
+        "duration_ms": 341,
         "failure_reason": null
       },
       {
@@ -638,7 +638,7 @@
           "status": "COMPLETED",
           "error": null,
           "error_category": null,
-          "duration_ms": 3,
+          "duration_ms": 4,
           "node_status": {
             "ticket": "COMPLETED",
             "classify": "COMPLETED",
@@ -701,7 +701,7 @@
             }
           }
         },
-        "duration_ms": 5,
+        "duration_ms": 4,
         "failure_reason": null
       }
     ],
@@ -724,10 +724,10 @@
       "nodes_with_retries": 0,
       "retry_frequency": 0.0,
       "latency_ms": {
-        "min": 2,
-        "median": 418,
-        "p95": 1397,
-        "max": 1397
+        "min": 3,
+        "median": 172,
+        "p95": 1623,
+        "max": 1623
       },
       "failure_categories": {}
     }

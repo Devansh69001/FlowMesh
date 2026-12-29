@@ -43,8 +43,7 @@ def build_provider(name: str, model: str | None = None) -> LLMProvider:
             base_url=settings.ollama_base_url,
         )
     raise NodeConfigurationError(
-        f"unknown LLM provider '{name}'; supported providers are "
-        f"{', '.join(SUPPORTED_PROVIDERS)}",
+        f"unknown LLM provider '{name}'; supported providers are {', '.join(SUPPORTED_PROVIDERS)}",
         details={"supported": list(SUPPORTED_PROVIDERS)},
     )
 

@@ -61,9 +61,7 @@ class RetryPolicy(BaseModel):
     @classmethod
     def _cap_attempts(cls, v: int) -> int:
         if v > settings.max_retry_attempts:
-            raise ValueError(
-                f"max_attempts cannot exceed {settings.max_retry_attempts}"
-            )
+            raise ValueError(f"max_attempts cannot exceed {settings.max_retry_attempts}")
         return v
 
     def delay_for(self, attempt: int) -> float:
@@ -102,9 +100,7 @@ class NodeDefinition(BaseModel):
     @classmethod
     def _cap_timeout(cls, v: float | None) -> float | None:
         if v is not None and v > settings.max_node_timeout_seconds:
-            raise ValueError(
-                f"timeout_seconds cannot exceed {settings.max_node_timeout_seconds}"
-            )
+            raise ValueError(f"timeout_seconds cannot exceed {settings.max_node_timeout_seconds}")
         return v
 
     @model_validator(mode="after")
@@ -134,9 +130,7 @@ class EdgeDefinition(BaseModel):
     @model_validator(mode="after")
     def _default_id(self) -> EdgeDefinition:
         if not self.id:
-            object.__setattr__(
-                self, "id", f"{self.source}:{self.source_handle}->{self.target}"
-            )
+            object.__setattr__(self, "id", f"{self.source}:{self.source_handle}->{self.target}")
         return self
 
 
@@ -164,8 +158,7 @@ class WorkflowSettings(BaseModel):
     def _cap_workflow_timeout(cls, v: float) -> float:
         if v > settings.max_workflow_timeout_seconds:
             raise ValueError(
-                "execution_timeout_seconds cannot exceed "
-                f"{settings.max_workflow_timeout_seconds}"
+                f"execution_timeout_seconds cannot exceed {settings.max_workflow_timeout_seconds}"
             )
         return v
 

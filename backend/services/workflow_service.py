@@ -68,9 +68,7 @@ async def list_workflows(
         statement = statement.where(Workflow.name.ilike(pattern))
         count_statement = count_statement.where(Workflow.name.ilike(pattern))
 
-    statement = (
-        statement.order_by(Workflow.updated_at.desc()).limit(limit).offset(offset)
-    )
+    statement = statement.order_by(Workflow.updated_at.desc()).limit(limit).offset(offset)
     rows = (await session.execute(statement)).scalars().all()
     total = (await session.execute(count_statement)).scalar_one()
     return list(rows), int(total)

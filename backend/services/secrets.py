@@ -43,9 +43,7 @@ def is_allowed(name: str) -> bool:
 def get_secret(name: str) -> str:
     """Return an allowlisted secret, or raise :class:`SecurityError`."""
     if name in HARD_DENYLIST:
-        raise SecurityError(
-            f"secret '{name}' is permanently blocked from workflow access"
-        )
+        raise SecurityError(f"secret '{name}' is permanently blocked from workflow access")
     if name not in settings.secret_allowlist_set:
         raise SecurityError(
             f"secret '{name}' is not on SECRET_ALLOWLIST; add it to the "
@@ -53,9 +51,7 @@ def get_secret(name: str) -> str:
         )
     value = os.environ.get(name, "")
     if not value:
-        raise SecurityError(
-            f"secret '{name}' is allowlisted but not set in the environment"
-        )
+        raise SecurityError(f"secret '{name}' is allowlisted but not set in the environment")
     return value
 
 
